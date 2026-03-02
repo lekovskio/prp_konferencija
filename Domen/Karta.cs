@@ -1,6 +1,6 @@
 ﻿namespace Domen
 {
-    public class Class1
+    public class Karta
     {
 
     }

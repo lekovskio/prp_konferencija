@@ -8,5 +8,7 @@ namespace Domen
 {
     public class Mesto
     {
+        public int PTT { get; set; }
+        public string Naziv { get; set; }
     }
 }

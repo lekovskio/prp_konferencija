@@ -8,5 +8,8 @@ namespace Domen
 {
     public class FizickoLice : Ucesnik
     {
+        public string JMBG { get; set; }
+        public string Ime { get; set; }
+        public string Prezime { get; set; }
     }
 }

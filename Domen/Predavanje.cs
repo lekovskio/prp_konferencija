@@ -8,5 +8,14 @@ namespace Domen
 {
     public class Predavanje
     {
+        public Predavanje()
+        {
+            StavkeAgende = new List<StavkaAgende>();
+        }
+        public int Id { get; set; }
+        public string Naziv { get; set; }
+        public DateTime Datum { get; set; }
+        public Sala Sala { get; set; }
+        public List<StavkaAgende> StavkeAgende { get; set; }
     }
 }

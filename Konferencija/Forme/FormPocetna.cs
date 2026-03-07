@@ -1,8 +1,8 @@
 namespace Konferencija
 {
-    public partial class Form1 : Form
+    public partial class FormPocetna : Form
     {
-        public Form1()
+        public FormPocetna()
         {
             InitializeComponent();
         }

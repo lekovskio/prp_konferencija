@@ -9,6 +9,6 @@ namespace Domen
     public class PravnoLice : Ucesnik
     {
         public string PIB { get; set; }
-        public string Naziv { get; set; }
+        public string NazivFirme { get; set; }
     }
 }

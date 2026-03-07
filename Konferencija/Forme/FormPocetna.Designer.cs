@@ -1,6 +1,6 @@
 ﻿namespace Konferencija
 {
-    partial class Form1
+    partial class FormPocetna
     {
         /// <summary>
         ///  Required designer variable.
@@ -30,13 +30,17 @@
         {
             menuStrip1 = new MenuStrip();
             prijavaToolStripMenuItem = new ToolStripMenuItem();
+            ubaciToolStripMenuItem = new ToolStripMenuItem();
+            predavanjeToolStripMenuItem = new ToolStripMenuItem();
+            ubaciToolStripMenuItem1 = new ToolStripMenuItem();
+            prikažiToolStripMenuItem = new ToolStripMenuItem();
             menuStrip1.SuspendLayout();
             SuspendLayout();
             // 
             // menuStrip1
             // 
             menuStrip1.ImageScalingSize = new Size(24, 24);
-            menuStrip1.Items.AddRange(new ToolStripItem[] { prijavaToolStripMenuItem });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { prijavaToolStripMenuItem, predavanjeToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new Size(800, 33);
@@ -45,9 +49,35 @@
             // 
             // prijavaToolStripMenuItem
             // 
+            prijavaToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { ubaciToolStripMenuItem });
             prijavaToolStripMenuItem.Name = "prijavaToolStripMenuItem";
             prijavaToolStripMenuItem.Size = new Size(79, 29);
             prijavaToolStripMenuItem.Text = "Prijava";
+            // 
+            // ubaciToolStripMenuItem
+            // 
+            ubaciToolStripMenuItem.Name = "ubaciToolStripMenuItem";
+            ubaciToolStripMenuItem.Size = new Size(270, 34);
+            ubaciToolStripMenuItem.Text = "Ubaci";
+            // 
+            // predavanjeToolStripMenuItem
+            // 
+            predavanjeToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { ubaciToolStripMenuItem1, prikažiToolStripMenuItem });
+            predavanjeToolStripMenuItem.Name = "predavanjeToolStripMenuItem";
+            predavanjeToolStripMenuItem.Size = new Size(114, 29);
+            predavanjeToolStripMenuItem.Text = "Predavanje";
+            // 
+            // ubaciToolStripMenuItem1
+            // 
+            ubaciToolStripMenuItem1.Name = "ubaciToolStripMenuItem1";
+            ubaciToolStripMenuItem1.Size = new Size(270, 34);
+            ubaciToolStripMenuItem1.Text = "Ubaci";
+            // 
+            // prikažiToolStripMenuItem
+            // 
+            prikažiToolStripMenuItem.Name = "prikažiToolStripMenuItem";
+            prikažiToolStripMenuItem.Size = new Size(270, 34);
+            prikažiToolStripMenuItem.Text = "Prikaži";
             // 
             // Form1
             // 
@@ -68,5 +98,9 @@
 
         private MenuStrip menuStrip1;
         private ToolStripMenuItem prijavaToolStripMenuItem;
+        private ToolStripMenuItem ubaciToolStripMenuItem;
+        private ToolStripMenuItem predavanjeToolStripMenuItem;
+        private ToolStripMenuItem ubaciToolStripMenuItem1;
+        private ToolStripMenuItem prikažiToolStripMenuItem;
     }
 }

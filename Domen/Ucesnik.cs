@@ -8,7 +8,7 @@ namespace Domen
 {
     public class Ucesnik
     {
-        public int Id { get; set; }
+        public int IdUcesnik { get; set; }
         public string Email { get; set; }
         public string Adresa { get; set; }
         public Mesto Mesto { get; set; }

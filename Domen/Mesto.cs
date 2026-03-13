@@ -8,7 +8,13 @@ namespace Domen
 {
     public class Mesto
     {
+        public int Id { get; set; }
         public int PTT { get; set; }
         public string Naziv { get; set; }
+
+        public override string ToString()
+        {
+            return $"{Naziv} - {PTT}";
+        }
     }
 }

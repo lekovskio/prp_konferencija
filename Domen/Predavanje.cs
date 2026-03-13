@@ -12,7 +12,7 @@ namespace Domen
         {
             StavkeAgende = new List<StavkaAgende>();
         }
-        public int IdPredavanje { get; set; }
+        public int Id { get; set; }
         public string Naziv { get; set; }
         public DateTime Datum { get; set; }
         public TimeSpan Vreme { get; set; }

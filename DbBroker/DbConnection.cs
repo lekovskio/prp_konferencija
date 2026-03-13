@@ -10,7 +10,7 @@ namespace DbBroker
 {
     public class DbConnection
     {
-        SqlConnection connection = new SqlConnection(@"");
+        SqlConnection connection = new SqlConnection(@"Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=prp_konferencija;Integrated Security=True;Connect Timeout=30;Encrypt=False;Trust Server Certificate=False;Application Intent=ReadWrite;Multi Subnet Failover=False");
         SqlTransaction transaction;
 
         public void Rollback()

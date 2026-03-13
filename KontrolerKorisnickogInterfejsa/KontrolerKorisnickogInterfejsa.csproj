@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\DbBroker\DbBroker.csproj" />
+    <ProjectReference Include="..\Domen\Domen.csproj" />
+  </ItemGroup>
+
 </Project>

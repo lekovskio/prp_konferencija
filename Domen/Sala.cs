@@ -8,7 +8,7 @@ namespace Domen
 {
     public class Sala
     {
-        public int IdSala { get; set; }
+        public int Id { get; set; }
         public string Naziv { get; set; }
         public int Kapacitet { get; set; }
     }

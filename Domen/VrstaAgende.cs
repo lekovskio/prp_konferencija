@@ -8,6 +8,10 @@ namespace Domen
 {
     public enum VrstaAgende
     {
-        Uvod,GlavnaTema,Zakljucak,Pauza
+        Uvod,
+        Predavanje,
+        Diskusija,
+        Pauza,
+        Zakljucak
     }
 }

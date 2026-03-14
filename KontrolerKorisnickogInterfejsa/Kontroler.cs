@@ -310,6 +310,21 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
+        public List<Prijava> VratiPrijaveZaPredavanje(int idPredavanja)
+        {
+            try
+            {
+                return Broker.Instance.VratiPrijaveZaPredavanje(idPredavanja);
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        public List<Ucesnik> VratiSveUcesnikeZaPrijavu()
+        {
+            return Broker.Instance.VratiSveUcesnikeZaPrijavu();
+        }
 
         public void SacuvajPrijavu(Prijava p)
         {
@@ -353,7 +368,6 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
-
         public void SacuvajPravnoLice(PravnoLice pl)
         {
             try
@@ -366,7 +380,6 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
-
         public List<object>? VratiSveUcesnike()
         {
             try
@@ -379,7 +392,6 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
-
         public void ObrisiUcesnik(int id)
         {
             try
@@ -392,7 +404,6 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
-
         public object VratiUcesnikaPoId(int id)
         {
             try
@@ -404,7 +415,6 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
-
         public void IzmeniFizickoLice(FizickoLice fl)
         {
             try
@@ -416,7 +426,6 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
-
         public void IzmeniPravnoLice(PravnoLice pl)
         {
             try

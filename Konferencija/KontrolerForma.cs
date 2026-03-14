@@ -30,6 +30,77 @@ namespace Konferencija
         public void ZakaciFormuUcesnikPrikaz(FormPrikaziUcesnik forma) { this.prikaziUcesnik = forma; }
 
 
+        private FormUnosPredavanje unosPredavanje;
+        private FormPrikaziPredavanje prikaziPredavanje;
+
+        public void ZakaciFormuPredavanje(FormUnosPredavanje forma)
+        {
+            this.unosPredavanje = forma;
+        }
+        public void ZakaciFormuPredavanjePrikaz(FormPrikaziPredavanje forma)
+        {
+            this.prikaziPredavanje = forma;
+        }
+
+        private FormStavkeAgende formaStavkeAgende;
+        private Predavanje trenutnoPredavanjeZaStavke;
+
+        public void ZakaciFormuStavkeAgende(FormStavkeAgende forma)
+        {
+            this.formaStavkeAgende = forma;
+        }
+
+        private FormPrijave formaPrijave;
+        private Predavanje trenutnoPredavanjeZaPrijave;
+
+        public void ZakaciFormuPrijave(FormPrijave forma)
+        {
+            this.formaPrijave = forma;
+        }
+
+
+        private FormUnosPrijave formaUnosPrijave;
+        public void ZakaciFormuUnosPrijave(FormUnosPrijave forma)
+        {
+            this.formaUnosPrijave = forma;
+        }
+
+        private FormUnosMesto unosMesto;
+        private FormPrikaziMesto prikaziMesto;
+
+        public void ZakaciFormuMesto(FormUnosMesto forma)
+        {
+            this.unosMesto = forma;
+        }
+        public void ZakaciFormuMestoPrikaz(FormPrikaziMesto forma)
+        {
+            this.prikaziMesto = forma;
+        }
+
+        private FormUnosSala unosSala;
+        private FormPrikaziSala prikaziSala;
+
+        public void ZakaciFormuSala(FormUnosSala forma)
+        {
+            this.unosSala = forma;
+        }
+        public void ZakaciFormuSalaPrikaz(FormPrikaziSala forma)
+        {
+            this.prikaziSala = forma;
+        }
+
+        private FormUnosKarta unosKarta;
+        private FormPrikaziKartа prikaziKarta;
+
+        public void ZakaciFormuKarta(FormUnosKarta forma)
+        {
+            this.unosKarta = forma;
+        }
+        public void ZakaciFormuKartaPrikaz(FormPrikaziKartа forma)
+        {
+            this.prikaziKarta = forma;
+        }
+
 
         /*
          
@@ -105,7 +176,7 @@ namespace Konferencija
                     Kontroler.Instance.SacuvajPravnoLice(pl);
                 }
 
-                MessageBox.Show("Uspešno sačuvano!", "Obaveštenje",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                MessageBox.Show("Uspešno sačuvano!", "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
@@ -121,7 +192,7 @@ namespace Konferencija
 
             if (ubaciUcesnik.PnlFizicko.Visible)
             {
-               
+
                 ubaciUcesnik.TxtIme.BackColor = Color.White;
                 ubaciUcesnik.TxtPrezime.BackColor = Color.White;
                 ubaciUcesnik.TxtJMBG.BackColor = Color.White;
@@ -165,7 +236,7 @@ namespace Konferencija
                 }
             }
 
-           
+
             if (string.IsNullOrEmpty(ubaciUcesnik.TxtEmail.Text))
             {
                 val = false;
@@ -198,7 +269,7 @@ namespace Konferencija
                 }
                 else
                 {
-                    MessageBox.Show("Ne postoje učesnici!","Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Ne postoje učesnici!", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
 
 
@@ -352,6 +423,1501 @@ namespace Konferencija
             catch (Exception ex)
             {
                 MessageBox.Show("Greška: " + ex.Message);
+            }
+        }
+
+
+        /*
+         
+        UBACI/IZMENI/PRIKAZI/OBRISI PREDAVANJE
+
+         */
+
+
+        internal void PopuniSale()
+        {
+            try
+            {
+                List<Sala>? lista = Kontroler.Instance.VratiSveSale();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    unosPredavanje.CmbSala.DataSource = null;
+                    unosPredavanje.CmbSala.DisplayMember = "";
+                    unosPredavanje.CmbSala.ValueMember = "";
+
+                    unosPredavanje.CmbSala.DataSource = lista;
+                    unosPredavanje.CmbSala.DisplayMember = "Naziv";
+                    unosPredavanje.CmbSala.ValueMember = "Id";
+                }
+                else
+                {
+                    MessageBox.Show("Ne postoje sale!", "Greška",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da učita sale: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        internal void PopuniPredavanja()
+        {
+            try
+            {
+                List<Predavanje>? lista = Kontroler.Instance.VratiSvaPredavanja();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    prikaziPredavanje.DgvPredavanja.DataSource = null;
+                    prikaziPredavanje.DgvPredavanja.DataSource = lista;
+
+                    prikaziPredavanje.DgvPredavanja.Columns["Id"].Visible = false;
+
+                    prikaziPredavanje.DgvPredavanja.Columns["Naziv"].HeaderText = "Naziv";
+                    prikaziPredavanje.DgvPredavanja.Columns["Datum"].HeaderText = "Datum";
+                    prikaziPredavanje.DgvPredavanja.Columns["Vreme"].HeaderText = "Vreme";
+                    prikaziPredavanje.DgvPredavanja.Columns["Sala"].HeaderText = "Sala";
+
+                    if (prikaziPredavanje.DgvPredavanja.Columns["StavkeAgende"] != null)
+                    {
+                        prikaziPredavanje.DgvPredavanja.Columns["StavkeAgende"].Visible = false;
+                    }
+                }
+                else
+                {
+                    prikaziPredavanje.DgvPredavanja.DataSource = null;
+                    MessageBox.Show("Ne postoje predavanja!", "Greška",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da učita predavanja: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        private bool ValidacijaUnosPredavanje()
+        {
+            bool validno = true;
+
+            unosPredavanje.TxtNaziv.BackColor = Color.White;
+            unosPredavanje.CmbSala.BackColor = Color.White;
+
+            if (string.IsNullOrWhiteSpace(unosPredavanje.TxtNaziv.Text))
+            {
+                validno = false;
+                unosPredavanje.TxtNaziv.BackColor = Color.LightCoral;
+                unosPredavanje.TxtNaziv.Focus();
+            }
+
+            if (unosPredavanje.CmbSala.SelectedItem == null)
+            {
+                validno = false;
+                unosPredavanje.CmbSala.BackColor = Color.LightCoral;
+                unosPredavanje.CmbSala.Focus();
+            }
+
+            return validno;
+        }
+        internal void SacuvajPredavanje()
+        {
+            if (!ValidacijaUnosPredavanje())
+            {
+                MessageBox.Show("Molimo vas da popunite sva obavezna polja!",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                Predavanje p = new Predavanje
+                {
+                    Naziv = unosPredavanje.TxtNaziv.Text.Trim(),
+                    Datum = unosPredavanje.DtpDatum.Value.Date,
+                    Vreme = new TimeSpan(
+                            unosPredavanje.DtpVreme.Value.Hour,
+                            unosPredavanje.DtpVreme.Value.Minute,
+                            0),
+                    Sala = (Sala)unosPredavanje.CmbSala.SelectedItem
+                };
+
+                Kontroler.Instance.SacuvajPredavanje(p);
+
+                MessageBox.Show("Predavanje je uspešno sačuvano!",
+                    "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                unosPredavanje.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da sačuva predavanje: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void OtvoriFormuZaIzmenuPredavanja()
+        {
+            try
+            {
+                if (prikaziPredavanje.DgvPredavanja.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Morate označiti predavanje za izmenu!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                Predavanje izabranoPredavanje =
+                    (Predavanje)prikaziPredavanje.DgvPredavanja.SelectedRows[0].DataBoundItem;
+
+                FormUnosPredavanje forma = new FormUnosPredavanje();
+                forma.Text = "Izmena predavanja";
+                forma.IdPredavanjeZaIzmenu = izabranoPredavanje.Id;
+                forma.PredavanjeZaIzmenu = izabranoPredavanje;
+
+                forma.ShowDialog();
+
+                PopuniPredavanja();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniFormuZaIzmenuPredavanja(Predavanje p)
+        {
+            try
+            {
+                unosPredavanje.BtnSacuvaj.Text = "Izmeni";
+
+                unosPredavanje.TxtNaziv.Text = p.Naziv;
+                unosPredavanje.DtpDatum.Value = p.Datum;
+
+                DateTime bazniDatum = DateTime.Today.Add(p.Vreme);
+                unosPredavanje.DtpVreme.Value = bazniDatum;
+
+                unosPredavanje.CmbSala.SelectedValue = p.Sala.Id;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška pri popunjavanju forme: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void IzmeniPredavanje(Predavanje p)
+        {
+            if (!ValidacijaUnosPredavanje())
+            {
+                MessageBox.Show("Molimo vas da popunite sva obavezna polja!",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                p.Naziv = unosPredavanje.TxtNaziv.Text.Trim();
+                p.Datum = unosPredavanje.DtpDatum.Value.Date;
+                p.Vreme = new TimeSpan(
+                                unosPredavanje.DtpVreme.Value.Hour,
+                                unosPredavanje.DtpVreme.Value.Minute,
+                                0);
+                p.Sala = (Sala)unosPredavanje.CmbSala.SelectedItem;
+
+                Kontroler.Instance.IzmeniPredavanje(p);
+
+                MessageBox.Show("Predavanje je uspešno izmenjeno!",
+                    "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                unosPredavanje.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da izmeni predavanje: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void ObrisiPredavanje()
+        {
+            try
+            {
+                if (prikaziPredavanje.DgvPredavanja.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Morate označiti predavanje za brisanje!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                Predavanje izabranoPredavanje =
+                    (Predavanje)prikaziPredavanje.DgvPredavanja.SelectedRows[0].DataBoundItem;
+
+                DialogResult rezultat = MessageBox.Show(
+                    "Da li ste sigurni da želite da obrišete izabrano predavanje?",
+                    "Potvrda brisanja",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (rezultat == DialogResult.Yes)
+                {
+                    Kontroler.Instance.ObrisiPredavanje(izabranoPredavanje.Id);
+
+                    MessageBox.Show("Predavanje je uspešno obrisano!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    PopuniPredavanja();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da obriše predavanje: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+
+        /*
+
+       UBACI/IZMENI/PRIKAZI/OBRISI STAVKA AGENDE
+
+        */
+
+        internal void PostaviPredavanjeZaStavke(Predavanje predavanje)
+        {
+            trenutnoPredavanjeZaStavke = predavanje;
+
+            if (formaStavkeAgende != null)
+            {
+                formaStavkeAgende.LblPredavanje.Text = $"Предавање: {predavanje.Naziv}";
+            }
+        }
+        internal void PopuniVrsteAgende()
+        {
+            try
+            {
+                formaStavkeAgende.CmbVrsta.DataSource = null;
+                formaStavkeAgende.CmbVrsta.DataSource = Enum.GetValues(typeof(VrstaAgende));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита врсте агенде: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniStavkeAgende()
+        {
+            try
+            {
+                if (trenutnoPredavanjeZaStavke == null)
+                    return;
+
+                List<StavkaAgende>? lista =
+                    Kontroler.Instance.VratiSveStavkeAgendeZaPredavanje(trenutnoPredavanjeZaStavke.Id);
+
+                formaStavkeAgende.DgvStavke.DataSource = null;
+                formaStavkeAgende.DgvStavke.DataSource = lista;
+
+                if (formaStavkeAgende.DgvStavke.Columns["IdPredavanja"] != null)
+                    formaStavkeAgende.DgvStavke.Columns["IdPredavanja"].Visible = false;
+
+                if (formaStavkeAgende.DgvStavke.Columns["Rb"] != null)
+                    formaStavkeAgende.DgvStavke.Columns["Rb"].HeaderText = "Редни број";
+
+                if (formaStavkeAgende.DgvStavke.Columns["VrstaAgende"] != null)
+                    formaStavkeAgende.DgvStavke.Columns["VrstaAgende"].HeaderText = "Врста";
+
+                if (formaStavkeAgende.DgvStavke.Columns["Trajanje"] != null)
+                    formaStavkeAgende.DgvStavke.Columns["Trajanje"].HeaderText = "Трајање";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита ставке агенде: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        private bool ValidacijaUnosStavkeAgende()
+        {
+            bool validno = true;
+
+            formaStavkeAgende.TxtRb.BackColor = Color.White;
+            formaStavkeAgende.TxtTrajanje.BackColor = Color.White;
+            formaStavkeAgende.CmbVrsta.BackColor = Color.White;
+
+            if (string.IsNullOrWhiteSpace(formaStavkeAgende.TxtRb.Text) ||
+                !int.TryParse(formaStavkeAgende.TxtRb.Text, out int rb) || rb <= 0)
+            {
+                validno = false;
+                formaStavkeAgende.TxtRb.BackColor = Color.LightCoral;
+                formaStavkeAgende.TxtRb.Focus();
+            }
+
+            if (string.IsNullOrWhiteSpace(formaStavkeAgende.TxtTrajanje.Text) ||
+                !int.TryParse(formaStavkeAgende.TxtTrajanje.Text, out int trajanje) || trajanje <= 0)
+            {
+                validno = false;
+                formaStavkeAgende.TxtTrajanje.BackColor = Color.LightCoral;
+                formaStavkeAgende.TxtTrajanje.Focus();
+            }
+
+            if (formaStavkeAgende.CmbVrsta.SelectedItem == null)
+            {
+                validno = false;
+                formaStavkeAgende.CmbVrsta.BackColor = Color.LightCoral;
+                formaStavkeAgende.CmbVrsta.Focus();
+            }
+
+            return validno;
+        }
+        internal void SacuvajStavkuAgende()
+        {
+            if (!ValidacijaUnosStavkeAgende())
+            {
+                MessageBox.Show("Молимо Вас да исправно попуните сва поља!",
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                StavkaAgende sa = new StavkaAgende
+                {
+                    IdPredavanja = trenutnoPredavanjeZaStavke.Id,
+                    Rb = int.Parse(formaStavkeAgende.TxtRb.Text),
+                    VrstaAgende = (VrstaAgende)formaStavkeAgende.CmbVrsta.SelectedItem,
+                    Trajanje = int.Parse(formaStavkeAgende.TxtTrajanje.Text)
+                };
+
+                Kontroler.Instance.SacuvajStavkuAgende(sa);
+
+                MessageBox.Show("Ставка агенде је успешно сачувана!",
+                    "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                OcistiPoljaStavkeAgende();
+                PopuniStavkeAgende();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да сачува ставку агенде: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniPoljaZaIzmenuStavke()
+        {
+            try
+            {
+                if (formaStavkeAgende.DgvStavke.SelectedRows.Count == 0)
+                    return;
+
+                StavkaAgende sa =
+                    (StavkaAgende)formaStavkeAgende.DgvStavke.SelectedRows[0].DataBoundItem;
+
+                formaStavkeAgende.TxtRb.Text = sa.Rb.ToString();
+                formaStavkeAgende.TxtTrajanje.Text = sa.Trajanje.ToString();
+                formaStavkeAgende.CmbVrsta.SelectedItem = sa.VrstaAgende;
+            }
+            catch
+            {
+            }
+        }
+        internal void IzmeniStavkuAgende()
+        {
+            if (!ValidacijaUnosStavkeAgende())
+            {
+                MessageBox.Show("Молимо Вас да исправно попуните сва поља!",
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                if (formaStavkeAgende.DgvStavke.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Морате означити ставку агенде за измену!",
+                        "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                StavkaAgende selektovana =
+                    (StavkaAgende)formaStavkeAgende.DgvStavke.SelectedRows[0].DataBoundItem;
+
+                StavkaAgende sa = new StavkaAgende
+                {
+                    IdPredavanja = selektovana.IdPredavanja,
+                    Rb = selektovana.Rb,
+                    VrstaAgende = (VrstaAgende)formaStavkeAgende.CmbVrsta.SelectedItem,
+                    Trajanje = int.Parse(formaStavkeAgende.TxtTrajanje.Text)
+                };
+
+                Kontroler.Instance.IzmeniStavkuAgende(sa);
+
+                MessageBox.Show("Ставка агенде је успешно измењена!",
+                    "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                OcistiPoljaStavkeAgende();
+                PopuniStavkeAgende();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да измени ставку агенде: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void ObrisiStavkuAgende()
+        {
+            try
+            {
+                if (formaStavkeAgende.DgvStavke.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Морате означити ставку агенде за брисање!",
+                        "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                StavkaAgende sa =
+                    (StavkaAgende)formaStavkeAgende.DgvStavke.SelectedRows[0].DataBoundItem;
+
+                DialogResult rezultat = MessageBox.Show(
+                    "Да ли сте сигурни да желите да обришете изабрану ставку агенде?",
+                    "Потврда брисања",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (rezultat == DialogResult.Yes)
+                {
+                    Kontroler.Instance.ObrisiStavkuAgende(sa.IdPredavanja, sa.Rb);
+
+                    MessageBox.Show("Ставка агенде је успешно обрисана!",
+                        "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    OcistiPoljaStavkeAgende();
+                    PopuniStavkeAgende();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да обрише ставку агенде: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        private void OcistiPoljaStavkeAgende()
+        {
+            formaStavkeAgende.TxtRb.Text = "";
+            formaStavkeAgende.TxtTrajanje.Text = "";
+            formaStavkeAgende.CmbVrsta.SelectedIndex = -1;
+
+            formaStavkeAgende.TxtRb.BackColor = Color.White;
+            formaStavkeAgende.TxtTrajanje.BackColor = Color.White;
+            formaStavkeAgende.CmbVrsta.BackColor = Color.White;
+        }
+
+        /*
+
+      UBACI/IZMENI/PRIKAZI/OBRISI PRIJAVA
+
+       */
+
+        public List<Ucesnik>? VratiSveUcesnikeZaPrijavu()
+        {
+            try
+            {
+                return Broker.Instance.VratiSveUcesnikeZaPrijavu();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        internal void PostaviPredavanjeZaPrijave(Predavanje predavanje)
+        {
+            trenutnoPredavanjeZaPrijave = predavanje;
+
+            if (formaPrijave != null)
+            {
+                formaPrijave.LblPredavanje.Text = $"Предавање: {predavanje.Naziv}";
+            }
+        }
+        internal void PopuniKarteZaPrijave()
+        {
+            try
+            {
+                List<Karta>? lista = Kontroler.Instance.VratiSveKarte();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    formaPrijave.CmbKarta.DataSource = null;
+                    formaPrijave.CmbKarta.DataSource = lista;
+                }
+                else
+                {
+                    MessageBox.Show("Не постоје карте!",
+                        "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита карте: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniPrijave()
+        {
+            try
+            {
+                if (trenutnoPredavanjeZaPrijave == null)
+                    return;
+
+                List<Prijava>? lista = Kontroler.Instance.VratiPrijaveZaPredavanje(trenutnoPredavanjeZaPrijave.Id);
+
+                var prikaz = lista?
+                    .Select(p => new
+                    {
+                        IDUcesnik = p.Ucesnik.Id,
+                        Email = p.Ucesnik.Email,
+                        IDPredavanje = p.Predavanje.Id,
+                        IDKarta = p.Karta.Id,
+                        VrstaKarte = p.Karta.VrstaKarte.ToString(),
+                        Cena = p.Karta.Cena,
+                        Datum = p.Datum
+                    })
+                    .ToList();
+
+                formaPrijave.DgvPrijave.DataSource = null;
+                formaPrijave.DgvPrijave.DataSource = prikaz;
+
+                if (formaPrijave.DgvPrijave.Columns["IDUcesnik"] != null)
+                    formaPrijave.DgvPrijave.Columns["IDUcesnik"].Visible = false;
+
+                if (formaPrijave.DgvPrijave.Columns["IDPredavanje"] != null)
+                    formaPrijave.DgvPrijave.Columns["IDPredavanje"].Visible = false;
+
+                if (formaPrijave.DgvPrijave.Columns["IDKarta"] != null)
+                    formaPrijave.DgvPrijave.Columns["IDKarta"].Visible = false;
+
+                if (formaPrijave.DgvPrijave.Columns["Email"] != null)
+                    formaPrijave.DgvPrijave.Columns["Email"].HeaderText = "Имејл учесника";
+
+                if (formaPrijave.DgvPrijave.Columns["VrstaKarte"] != null)
+                    formaPrijave.DgvPrijave.Columns["VrstaKarte"].HeaderText = "Врста карте";
+
+                if (formaPrijave.DgvPrijave.Columns["Cena"] != null)
+                    formaPrijave.DgvPrijave.Columns["Cena"].HeaderText = "Цена";
+
+                if (formaPrijave.DgvPrijave.Columns["Datum"] != null)
+                    formaPrijave.DgvPrijave.Columns["Datum"].HeaderText = "Датум пријаве";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита пријаве: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        private bool ValidacijaUnosPrijave()
+        {
+            bool validno = true;
+
+            formaPrijave.CmbUcesnik.BackColor = Color.White;
+            formaPrijave.CmbKarta.BackColor = Color.White;
+
+            if (formaPrijave.CmbUcesnik.SelectedItem == null)
+            {
+                validno = false;
+                formaPrijave.CmbUcesnik.BackColor = Color.LightCoral;
+                formaPrijave.CmbUcesnik.Focus();
+            }
+
+            if (formaPrijave.CmbKarta.SelectedItem == null)
+            {
+                validno = false;
+                formaPrijave.CmbKarta.BackColor = Color.LightCoral;
+                formaPrijave.CmbKarta.Focus();
+            }
+
+            return validno;
+        }
+        internal void SacuvajPrijavu()
+        {
+            if (!ValidacijaUnosPrijave())
+            {
+                MessageBox.Show("Молимо Вас да исправно попуните сва поља!",
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                Ucesnik u = (Ucesnik)formaPrijave.CmbUcesnik.SelectedItem;
+                Karta k = (Karta)formaPrijave.CmbKarta.SelectedItem;
+
+                Prijava p = new Prijava
+                {
+                    Ucesnik = u,
+                    Predavanje = trenutnoPredavanjeZaPrijave,
+                    Karta = k,
+                    Datum = formaPrijave.DtpDatum.Value.Date
+                };
+
+                Kontroler.Instance.SacuvajPrijavu(p);
+
+                MessageBox.Show("Пријава је успешно сачувана!",
+                    "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                PopuniPrijave();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да сачува пријаву: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void ObrisiPrijavu()
+        {
+            try
+            {
+                if (formaPrijave.DgvPrijave.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Морате означити пријаву за брисање!",
+                        "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                DialogResult rezultat = MessageBox.Show(
+                    "Да ли сте сигурни да желите да обришете изабрану пријаву?",
+                    "Потврда брисања",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (rezultat == DialogResult.Yes)
+                {
+                    int idUcesnik = (int)formaPrijave.DgvPrijave.SelectedRows[0].Cells["IDUcesnik"].Value;
+                    int idPredavanje = (int)formaPrijave.DgvPrijave.SelectedRows[0].Cells["IDPredavanje"].Value;
+                    DateTime datum = (DateTime)formaPrijave.DgvPrijave.SelectedRows[0].Cells["Datum"].Value;
+
+                    Kontroler.Instance.ObrisiPrijavu(idUcesnik, idPredavanje, datum);
+
+                    MessageBox.Show("Пријава је успешно обрисана!",
+                        "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    PopuniPrijave();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да обрише пријаву: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniUcesnikeZaPrijave()
+        {
+            try
+            {
+                List<Ucesnik>? lista = VratiSveUcesnikeZaPrijavu();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    formaPrijave.CmbUcesnik.DataSource = null;
+                    formaPrijave.CmbUcesnik.DisplayMember = "";
+                    formaPrijave.CmbUcesnik.ValueMember = "";
+
+                    formaPrijave.CmbUcesnik.DataSource = lista;
+                }
+                else
+                {
+                    MessageBox.Show("Не постоје учесници!",
+                        "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита учеснике: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniPredavanjaZaPrijave()
+        {
+            try
+            {
+                List<Predavanje>? lista = Kontroler.Instance.VratiSvaPredavanja();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    formaUnosPrijave.CmbPredavanje.DataSource = null;
+                    formaUnosPrijave.CmbPredavanje.DisplayMember = "";
+                    formaUnosPrijave.CmbPredavanje.ValueMember = "";
+
+                    formaUnosPrijave.CmbPredavanje.DataSource = lista;
+                    formaUnosPrijave.CmbPredavanje.DisplayMember = "Naziv";
+                    formaUnosPrijave.CmbPredavanje.ValueMember = "Id";
+                }
+                else
+                {
+                    MessageBox.Show("Не постоје предавања!",
+                        "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита предавања: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PostaviIzabranoPredavanjeIzCombo()
+        {
+            try
+            {
+                if (formaUnosPrijave.CmbPredavanje.SelectedItem is Predavanje p)
+                {
+                    trenutnoPredavanjeZaPrijave = p;
+                    PopuniPrijaveZaUnosFormu();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да постави предавање: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniKarteZaUnosPrijave()
+        {
+            try
+            {
+                List<Karta>? lista = Kontroler.Instance.VratiSveKarte();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    formaUnosPrijave.CmbKarta.DataSource = null;
+                    formaUnosPrijave.CmbKarta.DataSource = lista;
+                }
+                else
+                {
+                    MessageBox.Show("Не постоје карте!",
+                        "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита карте: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniPrijaveZaUnosFormu()
+        {
+            try
+            {
+                if (trenutnoPredavanjeZaPrijave == null)
+                    return;
+
+                List<Prijava>? lista = Kontroler.Instance.VratiPrijaveZaPredavanje(trenutnoPredavanjeZaPrijave.Id);
+
+                var prikaz = lista?
+                    .Select(p => new
+                    {
+                        IDUcesnik = p.Ucesnik.Id,
+                        Email = p.Ucesnik.Email,
+                        IDPredavanje = p.Predavanje.Id,
+                        IDKarta = p.Karta.Id,
+                        VrstaKarte = p.Karta.VrstaKarte.ToString(),
+                        Cena = p.Karta.Cena,
+                        Datum = p.Datum
+                    })
+                    .ToList();
+
+                formaUnosPrijave.DgvPrijave.DataSource = null;
+                formaUnosPrijave.DgvPrijave.DataSource = prikaz;
+
+                if (formaUnosPrijave.DgvPrijave.Columns["IDUcesnik"] != null)
+                    formaUnosPrijave.DgvPrijave.Columns["IDUcesnik"].Visible = false;
+
+                if (formaUnosPrijave.DgvPrijave.Columns["IDPredavanje"] != null)
+                    formaUnosPrijave.DgvPrijave.Columns["IDPredavanje"].Visible = false;
+
+                if (formaUnosPrijave.DgvPrijave.Columns["IDKarta"] != null)
+                    formaUnosPrijave.DgvPrijave.Columns["IDKarta"].Visible = false;
+
+                if (formaUnosPrijave.DgvPrijave.Columns["Email"] != null)
+                    formaUnosPrijave.DgvPrijave.Columns["Email"].HeaderText = "Имејл учесника";
+
+                if (formaUnosPrijave.DgvPrijave.Columns["VrstaKarte"] != null)
+                    formaUnosPrijave.DgvPrijave.Columns["VrstaKarte"].HeaderText = "Врста карте";
+
+                if (formaUnosPrijave.DgvPrijave.Columns["Cena"] != null)
+                    formaUnosPrijave.DgvPrijave.Columns["Cena"].HeaderText = "Цена";
+
+                if (formaUnosPrijave.DgvPrijave.Columns["Datum"] != null)
+                    formaUnosPrijave.DgvPrijave.Columns["Datum"].HeaderText = "Датум пријаве";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита пријаве: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        private bool ValidacijaUnosPrijaveSaPredavanjem()
+        {
+            bool validno = true;
+
+            formaUnosPrijave.CmbPredavanje.BackColor = Color.White;
+            formaUnosPrijave.CmbUcesnik.BackColor = Color.White;
+            formaUnosPrijave.CmbKarta.BackColor = Color.White;
+
+            if (formaUnosPrijave.CmbPredavanje.SelectedItem == null)
+            {
+                validno = false;
+                formaUnosPrijave.CmbPredavanje.BackColor = Color.LightCoral;
+                formaUnosPrijave.CmbPredavanje.Focus();
+            }
+
+            if (formaUnosPrijave.CmbUcesnik.SelectedItem == null)
+            {
+                validno = false;
+                formaUnosPrijave.CmbUcesnik.BackColor = Color.LightCoral;
+                formaUnosPrijave.CmbUcesnik.Focus();
+            }
+
+            if (formaUnosPrijave.CmbKarta.SelectedItem == null)
+            {
+                validno = false;
+                formaUnosPrijave.CmbKarta.BackColor = Color.LightCoral;
+                formaUnosPrijave.CmbKarta.Focus();
+            }
+
+            return validno;
+        }
+        internal void SacuvajPrijavuSaPredavanjem()
+        {
+            if (!ValidacijaUnosPrijaveSaPredavanjem())
+            {
+                MessageBox.Show("Молимо Вас да исправно попуните сва поља!",
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                Predavanje predavanje = (Predavanje)formaUnosPrijave.CmbPredavanje.SelectedItem;
+                Ucesnik u = (Ucesnik)formaUnosPrijave.CmbUcesnik.SelectedItem;
+                Karta k = (Karta)formaUnosPrijave.CmbKarta.SelectedItem;
+
+                Prijava p = new Prijava
+                {
+                    Ucesnik = u,
+                    Predavanje = predavanje,
+                    Karta = k,
+                    Datum = formaUnosPrijave.DtpDatum.Value
+                };
+
+                Kontroler.Instance.SacuvajPrijavu(p);
+
+                MessageBox.Show("Пријава је успешно сачувана!",
+                    "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                trenutnoPredavanjeZaPrijave = predavanje;
+                PopuniPrijaveZaUnosFormu();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да сачува пријаву: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void ObrisiPrijavuSaUnosForme()
+        {
+            try
+            {
+                if (formaUnosPrijave.DgvPrijave.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Морате означити пријаву за брисање!",
+                        "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                DialogResult rezultat = MessageBox.Show(
+                    "Да ли сте сигурни да желите да обришете изабрану пријаву?",
+                    "Потврда брисања",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (rezultat == DialogResult.Yes)
+                {
+                    int idUcesnik = (int)formaUnosPrijave.DgvPrijave.SelectedRows[0].Cells["IDUcesnik"].Value;
+                    int idPredavanje = (int)formaUnosPrijave.DgvPrijave.SelectedRows[0].Cells["IDPredavanje"].Value;
+                    DateTime datum = (DateTime)formaUnosPrijave.DgvPrijave.SelectedRows[0].Cells["Datum"].Value;
+
+                    Kontroler.Instance.ObrisiPrijavu(idUcesnik, idPredavanje, datum);
+
+                    MessageBox.Show("Пријава је успешно обрисана!",
+                        "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    PopuniPrijaveZaUnosFormu();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да обрише пријаву: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniUcesnikeZaUnosPrijave()
+        {
+            try
+            {
+                List<Ucesnik>? lista = Kontroler.Instance.VratiSveUcesnikeZaPrijavu();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    formaUnosPrijave.CmbUcesnik.DataSource = null;
+                    formaUnosPrijave.CmbUcesnik.DisplayMember = "";
+                    formaUnosPrijave.CmbUcesnik.ValueMember = "";
+
+                    formaUnosPrijave.CmbUcesnik.DataSource = lista;
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Не постоје учесници!",
+                        "Грешка",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Систем не може да учита учеснике: " + ex.Message,
+                    "Грешка",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        /*
+
+            UBACI/IZMENI/PRIKAZI/OBRISI MESTO
+
+     */
+
+        private bool ValidacijaUnosMesta()
+        {
+            bool validno = true;
+
+            unosMesto.TxtPTT.BackColor = Color.White;
+            unosMesto.TxtNaziv.BackColor = Color.White;
+
+            if (string.IsNullOrWhiteSpace(unosMesto.TxtPTT.Text) ||
+                !int.TryParse(unosMesto.TxtPTT.Text, out int ptt))
+            {
+                validno = false;
+                unosMesto.TxtPTT.BackColor = Color.LightCoral;
+                unosMesto.TxtPTT.Focus();
+            }
+
+            if (string.IsNullOrWhiteSpace(unosMesto.TxtNaziv.Text))
+            {
+                validno = false;
+                unosMesto.TxtNaziv.BackColor = Color.LightCoral;
+                unosMesto.TxtNaziv.Focus();
+            }
+
+            return validno;
+        }
+        internal void SacuvajMesto()
+        {
+            if (!ValidacijaUnosMesta())
+            {
+                MessageBox.Show("Molimo vas da ispravno popunite sva polja!",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                Mesto m = new Mesto
+                {
+                    PTT = int.Parse(unosMesto.TxtPTT.Text),
+                    Naziv = unosMesto.TxtNaziv.Text.Trim()
+                };
+
+                Kontroler.Instance.SacuvajMesto(m);
+
+                MessageBox.Show("Mesto je uspešno sačuvano!",
+                    "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                unosMesto.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da sačuva mesto: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniMestaGrid()
+        {
+            try
+            {
+                List<Mesto>? lista = Kontroler.Instance.VratiSvaMesta();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    prikaziMesto.DgvMesta.DataSource = null;
+                    prikaziMesto.DgvMesta.DataSource = lista;
+
+                    if (prikaziMesto.DgvMesta.Columns["Id"] != null)
+                        prikaziMesto.DgvMesta.Columns["Id"].Visible = false;
+
+                    if (prikaziMesto.DgvMesta.Columns["PTT"] != null)
+                        prikaziMesto.DgvMesta.Columns["PTT"].HeaderText = "PTT";
+
+                    if (prikaziMesto.DgvMesta.Columns["Naziv"] != null)
+                        prikaziMesto.DgvMesta.Columns["Naziv"].HeaderText = "Naziv";
+                }
+                else
+                {
+                    prikaziMesto.DgvMesta.DataSource = null;
+                    MessageBox.Show("Ne postoje mesta!",
+                        "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da učita mesta: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void OtvoriFormuZaIzmenuMesta()
+        {
+            try
+            {
+                if (prikaziMesto.DgvMesta.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Morate označiti mesto za izmenu!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                Mesto izabranoMesto = (Mesto)prikaziMesto.DgvMesta.SelectedRows[0].DataBoundItem;
+
+                FormUnosMesto forma = new FormUnosMesto();
+                forma.Text = "Izmena mesta";
+                forma.IdMestoZaIzmenu = izabranoMesto.Id;
+                forma.MestoZaIzmenu = izabranoMesto;
+
+                forma.ShowDialog();
+
+                PopuniMestaGrid();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniFormuZaIzmenuMesta(Mesto m)
+        {
+            try
+            {
+                unosMesto.BtnSacuvaj.Text = "Izmeni";
+                unosMesto.TxtPTT.Text = m.PTT.ToString();
+                unosMesto.TxtNaziv.Text = m.Naziv;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška pri popunjavanju forme: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void IzmeniMesto(Mesto m)
+        {
+            if (!ValidacijaUnosMesta())
+            {
+                MessageBox.Show("Molimo vas da ispravno popunite sva polja!",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                m.PTT = int.Parse(unosMesto.TxtPTT.Text);
+                m.Naziv = unosMesto.TxtNaziv.Text.Trim();
+
+                Kontroler.Instance.IzmeniMesto(m);
+
+                MessageBox.Show("Mesto je uspešno izmenjeno!",
+                    "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                unosMesto.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da izmeni mesto: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void ObrisiMesto()
+        {
+            try
+            {
+                if (prikaziMesto.DgvMesta.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Morate označiti mesto za brisanje!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                Mesto izabranoMesto = (Mesto)prikaziMesto.DgvMesta.SelectedRows[0].DataBoundItem;
+
+                DialogResult rezultat = MessageBox.Show(
+                    "Da li ste sigurni da želite da obrišete izabrano mesto?",
+                    "Potvrda brisanja",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (rezultat == DialogResult.Yes)
+                {
+                    Kontroler.Instance.ObrisiMesto(izabranoMesto.Id);
+
+                    MessageBox.Show("Mesto je uspešno obrisano!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    PopuniMestaGrid();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da obriše mesto: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        /*
+
+          UBACI/IZMENI/PRIKAZI/OBRISI SALA
+
+        */
+        private bool ValidacijaUnosSale()
+        {
+            bool validno = true;
+
+            unosSala.TxtNaziv.BackColor = Color.White;
+            unosSala.TxtKapacitet.BackColor = Color.White;
+
+            if (string.IsNullOrWhiteSpace(unosSala.TxtNaziv.Text))
+            {
+                validno = false;
+                unosSala.TxtNaziv.BackColor = Color.LightCoral;
+                unosSala.TxtNaziv.Focus();
+            }
+
+            if (string.IsNullOrWhiteSpace(unosSala.TxtKapacitet.Text) ||
+                !int.TryParse(unosSala.TxtKapacitet.Text, out int kapacitet) || kapacitet <= 0)
+            {
+                validno = false;
+                unosSala.TxtKapacitet.BackColor = Color.LightCoral;
+                unosSala.TxtKapacitet.Focus();
+            }
+
+            return validno;
+        }
+        internal void SacuvajSalu()
+        {
+            if (!ValidacijaUnosSale())
+            {
+                MessageBox.Show("Molimo vas da ispravno popunite sva polja!",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                Sala s = new Sala
+                {
+                    Naziv = unosSala.TxtNaziv.Text.Trim(),
+                    Kapacitet = int.Parse(unosSala.TxtKapacitet.Text)
+                };
+
+                Kontroler.Instance.SacuvajSalu(s);
+
+                MessageBox.Show("Sala je uspešno sačuvana!",
+                    "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                unosSala.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da sačuva salu: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniSaleGrid()
+        {
+            try
+            {
+                List<Sala>? lista = Kontroler.Instance.VratiSveSale();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    prikaziSala.DgvSale.DataSource = null;
+                    prikaziSala.DgvSale.DataSource = lista;
+
+                    if (prikaziSala.DgvSale.Columns["Id"] != null)
+                        prikaziSala.DgvSale.Columns["Id"].Visible = false;
+
+                    if (prikaziSala.DgvSale.Columns["Naziv"] != null)
+                        prikaziSala.DgvSale.Columns["Naziv"].HeaderText = "Naziv";
+
+                    if (prikaziSala.DgvSale.Columns["Kapacitet"] != null)
+                        prikaziSala.DgvSale.Columns["Kapacitet"].HeaderText = "Kapacitet";
+                }
+                else
+                {
+                    prikaziSala.DgvSale.DataSource = null;
+                    MessageBox.Show("Ne postoje sale!",
+                        "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da učita sale: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void OtvoriFormuZaIzmenuSale()
+        {
+            try
+            {
+                if (prikaziSala.DgvSale.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Morate označiti salu za izmenu!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                Sala izabranaSala = (Sala)prikaziSala.DgvSale.SelectedRows[0].DataBoundItem;
+
+                FormUnosSala forma = new FormUnosSala();
+                forma.Text = "Izmena sale";
+                forma.IdSalaZaIzmenu = izabranaSala.Id;
+                forma.SalaZaIzmenu = izabranaSala;
+
+                forma.ShowDialog();
+
+                PopuniSaleGrid();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniFormuZaIzmenuSale(Sala s)
+        {
+            try
+            {
+                unosSala.BtnSacuvaj.Text = "Izmeni";
+                unosSala.TxtNaziv.Text = s.Naziv;
+                unosSala.TxtKapacitet.Text = s.Kapacitet.ToString();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška pri popunjavanju forme: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void IzmeniSalu(Sala s)
+        {
+            if (!ValidacijaUnosSale())
+            {
+                MessageBox.Show("Molimo vas da ispravno popunite sva polja!",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                s.Naziv = unosSala.TxtNaziv.Text.Trim();
+                s.Kapacitet = int.Parse(unosSala.TxtKapacitet.Text);
+
+                Kontroler.Instance.IzmeniSalu(s);
+
+                MessageBox.Show("Sala je uspešno izmenjena!",
+                    "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                unosSala.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da izmeni salu: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void ObrisiSalu()
+        {
+            try
+            {
+                if (prikaziSala.DgvSale.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Morate označiti salu za brisanje!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                Sala izabranaSala = (Sala)prikaziSala.DgvSale.SelectedRows[0].DataBoundItem;
+
+                DialogResult rezultat = MessageBox.Show(
+                    "Da li ste sigurni da želite da obrišete izabranu salu?",
+                    "Potvrda brisanja",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (rezultat == DialogResult.Yes)
+                {
+                    Kontroler.Instance.ObrisiSalu(izabranaSala.Id);
+
+                    MessageBox.Show("Sala je uspešno obrisana!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    PopuniSaleGrid();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da obriše salu: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        /*
+
+          UBACI/IZMENI/PRIKAZI/OBRISI KARTA
+
+        */
+
+        internal void PopuniVrsteKarata()
+        {
+            try
+            {
+                unosKarta.CmbVrsta.DataSource = null;
+                unosKarta.CmbVrsta.DataSource = Enum.GetValues(typeof(VrstaKarte));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da učita vrste karata: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        private bool ValidacijaUnosKarte()
+        {
+            bool validno = true;
+
+            unosKarta.TxtCena.BackColor = Color.White;
+
+            if (string.IsNullOrWhiteSpace(unosKarta.TxtCena.Text) ||
+                !decimal.TryParse(unosKarta.TxtCena.Text, out decimal cena) || cena <= 0)
+            {
+                validno = false;
+                unosKarta.TxtCena.BackColor = Color.LightCoral;
+                unosKarta.TxtCena.Focus();
+            }
+
+            return validno;
+        }
+        internal void PopuniFormuZaIzmenuKarte(Karta k)
+        {
+            try
+            {
+                unosKarta.BtnSacuvaj.Text = "Izmeni";
+                unosKarta.CmbVrsta.SelectedItem = k.VrstaKarte;
+                unosKarta.CmbVrsta.Enabled = false;
+                unosKarta.TxtCena.Text = k.Cena.ToString();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška pri popunjavanju forme: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void IzmeniKartu(Karta k)
+        {
+            if (!ValidacijaUnosKarte())
+            {
+                MessageBox.Show("Molimo vas da ispravno popunite sva polja!",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                k.Cena = decimal.Parse(unosKarta.TxtCena.Text);
+
+                Kontroler.Instance.IzmeniKartu(k);
+
+                MessageBox.Show("Karta je uspešno izmenjena!",
+                    "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                unosKarta.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da izmeni kartu: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void OtvoriFormuZaIzmenuKarte()
+        {
+            try
+            {
+                if (prikaziKarta.DgvKarte.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Morate označiti kartu za izmenu!",
+                        "Obaveštenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                Karta izabranaKarta = (Karta)prikaziKarta.DgvKarte.SelectedRows[0].DataBoundItem;
+
+                FormUnosKarta forma = new FormUnosKarta();
+                forma.Text = "Izmena karte";
+                forma.IdKartaZaIzmenu = izabranaKarta.Id;
+                forma.KartaZaIzmenu = izabranaKarta;
+
+                forma.ShowDialog();
+
+                PopuniKarteGrid();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        internal void PopuniKarteGrid()
+        {
+            try
+            {
+                List<Karta>? lista = Kontroler.Instance.VratiSveKarte();
+
+                if (lista != null && lista.Count > 0)
+                {
+                    prikaziKarta.DgvKarte.DataSource = null;
+                    prikaziKarta.DgvKarte.DataSource = lista;
+
+                    if (prikaziKarta.DgvKarte.Columns["Id"] != null)
+                        prikaziKarta.DgvKarte.Columns["Id"].Visible = false;
+
+                    if (prikaziKarta.DgvKarte.Columns["VrstaKarte"] != null)
+                        prikaziKarta.DgvKarte.Columns["VrstaKarte"].HeaderText = "Vrsta";
+
+                    if (prikaziKarta.DgvKarte.Columns["Cena"] != null)
+                        prikaziKarta.DgvKarte.Columns["Cena"].HeaderText = "Cena";
+                }
+                else
+                {
+                    prikaziKarta.DgvKarte.DataSource = null;
+                    MessageBox.Show("Ne postoje karte!",
+                        "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sistem ne može da učita karte: " + ex.Message,
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

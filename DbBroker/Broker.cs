@@ -777,7 +777,77 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+        public List<Prijava> VratiPrijaveZaPredavanje(int idPredavanja)
+        {
+            List<Prijava> lista = new List<Prijava>();
 
+            try
+            {
+                connection.OpenConnection();
+
+                SqlCommand cmd = connection.CreateCommand();
+                cmd.CommandType = CommandType.Text;
+                cmd.CommandText = @"
+        SELECT
+            [ID учесника],
+            [Учесник],
+            [Имејл],
+            [ID предавања],
+            [Предавање],
+            [Датум предавања],
+            [Време предавања],
+            [ID карте],
+            [Врста карте],
+            [Цена карте],
+            [Датум пријаве]
+        FROM api_konferencija.PRIJAVA
+        WHERE [ID предавања] = @IDPredavanja
+        ORDER BY [Датум пријаве] DESC";
+
+                cmd.Parameters.Clear();
+                cmd.Parameters.AddWithValue("@IDPredavanja", idPredavanja);
+
+                using SqlDataReader reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    string vrstaKarte = reader["Врста карте"].ToString();
+
+                    lista.Add(new Prijava
+                    {
+                        Ucesnik = new Ucesnik
+                        {
+                            Id = (int)reader["ID учесника"],
+                            Email = reader["Имејл"].ToString()
+                        },
+                        Predavanje = new Predavanje
+                        {
+                            Id = (int)reader["ID предавања"],
+                            Naziv = reader["Предавање"].ToString(),
+                            Datum = (DateTime)reader["Датум предавања"],
+                            Vreme = (TimeSpan)reader["Време предавања"]
+                        },
+                        Karta = new Karta
+                        {
+                            Id = (int)reader["ID карте"],
+                            VrstaKarte = vrstaKarte == "VIP" ? VrstaKarte.VIP : VrstaKarte.Standardna,
+                            Cena = (decimal)reader["Цена карте"]
+                        },
+                        Datum = (DateTime)reader["Датум пријаве"]
+                    });
+                }
+
+                return lista;
+            }
+            catch (SqlException ex)
+            {
+                Debug.WriteLine(">>> GRESKA: " + ex.Message);
+                throw;
+            }
+            finally
+            {
+                connection.CloseConnection();
+            }
+        }
         public void SacuvajPrijavu(Prijava p)
         {
             try
@@ -806,7 +876,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void ObrisiPrijavu(int idUcesnik, int idPredavanje, DateTime datum)
         {
             try
@@ -900,7 +969,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void SacuvajFizickoLice(FizickoLice fl)
         {
             try
@@ -935,7 +1003,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void SacuvajPravnoLice(PravnoLice pl)
         {
             try
@@ -969,7 +1036,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void ObrisiUcesnika(int id)
         {
             try
@@ -995,7 +1061,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public object VratiUcesnikaPoId(int id)
         {
             try
@@ -1074,7 +1139,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void IzmeniFizickoLice(FizickoLice fl)
         {
             try
@@ -1105,7 +1169,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void IzmeniPravnoLice(PravnoLice pl)
         {
             try
@@ -1124,6 +1187,82 @@ namespace DbBroker
                 cmd.Parameters.AddWithValue("@Naziv", pl.NazivFirme);
 
                 cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Debug.WriteLine(">>> GRESKA: " + ex.Message);
+                throw;
+            }
+            finally
+            {
+                connection.CloseConnection();
+            }
+        }
+        public List<Ucesnik> VratiSveUcesnikeZaPrijavu()
+        {
+            List<Ucesnik> lista = new List<Ucesnik>();
+
+            try
+            {
+                connection.OpenConnection();
+
+                SqlCommand cmd = connection.CreateCommand();
+                cmd.CommandType = CommandType.Text;
+                cmd.CommandText = @"
+            SELECT 
+                [ID],
+                [Имејл],
+                [Адреса],
+                [ID места],
+                [ПТТ],
+                [Место],
+                [Име],
+                [Презиме],
+                [ЈМБГ],
+                [Назив правног лица],
+                [ПИБ]
+            FROM api_konferencija.UCESNIK
+            ORDER BY [ID]";
+
+                using SqlDataReader reader = cmd.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    Mesto mesto = new Mesto
+                    {
+                        Id = (int)reader["ID места"],
+                        PTT = (int)reader["ПТТ"],
+                        Naziv = reader["Место"].ToString()
+                    };
+
+                    if (reader["ЈМБГ"] != DBNull.Value)
+                    {
+                        lista.Add(new FizickoLice
+                        {
+                            Id = (int)reader["ID"],
+                            Email = reader["Имејл"].ToString(),
+                            Adresa = reader["Адреса"] == DBNull.Value ? null : reader["Адреса"].ToString(),
+                            Mesto = mesto,
+                            Ime = reader["Име"].ToString(),
+                            Prezime = reader["Презиме"].ToString(),
+                            JMBG = reader["ЈМБГ"].ToString()
+                        });
+                    }
+                    else
+                    {
+                        lista.Add(new PravnoLice
+                        {
+                            Id = (int)reader["ID"],
+                            Email = reader["Имејл"].ToString(),
+                            Adresa = reader["Адреса"] == DBNull.Value ? null : reader["Адреса"].ToString(),
+                            Mesto = mesto,
+                            NazivFirme = reader["Назив правног лица"].ToString(),
+                            PIB = reader["ПИБ"].ToString()
+                        });
+                    }
+                }
+
+                return lista;
             }
             catch (SqlException ex)
             {

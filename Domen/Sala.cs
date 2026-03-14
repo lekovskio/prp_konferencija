@@ -11,5 +11,10 @@ namespace Domen
         public int Id { get; set; }
         public string Naziv { get; set; }
         public int Kapacitet { get; set; }
+
+        public override string? ToString()
+        {
+            return Naziv;
+        }
     }
 }

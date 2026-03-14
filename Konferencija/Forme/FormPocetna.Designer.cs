@@ -37,13 +37,21 @@
             ucesnikToolStripMenuItem = new ToolStripMenuItem();
             fizičkoLiceToolStripMenuItem = new ToolStripMenuItem();
             prikažiToolStripMenuItem1 = new ToolStripMenuItem();
+            местоToolStripMenuItem = new ToolStripMenuItem();
+            убациToolStripMenuItem = new ToolStripMenuItem();
+            прикажиToolStripMenuItem = new ToolStripMenuItem();
+            салаToolStripMenuItem = new ToolStripMenuItem();
+            убациToolStripMenuItem1 = new ToolStripMenuItem();
+            прикажиToolStripMenuItem1 = new ToolStripMenuItem();
+            картаToolStripMenuItem = new ToolStripMenuItem();
+            измениToolStripMenuItem = new ToolStripMenuItem();
             menuStrip1.SuspendLayout();
             SuspendLayout();
             // 
             // menuStrip1
             // 
             menuStrip1.ImageScalingSize = new Size(24, 24);
-            menuStrip1.Items.AddRange(new ToolStripItem[] { prijavaToolStripMenuItem, predavanjeToolStripMenuItem, ucesnikToolStripMenuItem });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { prijavaToolStripMenuItem, predavanjeToolStripMenuItem, ucesnikToolStripMenuItem, местоToolStripMenuItem, салаToolStripMenuItem, картаToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new Size(800, 33);
@@ -61,8 +69,9 @@
             // ubaciToolStripMenuItem
             // 
             ubaciToolStripMenuItem.Name = "ubaciToolStripMenuItem";
-            ubaciToolStripMenuItem.Size = new Size(270, 34);
+            ubaciToolStripMenuItem.Size = new Size(164, 34);
             ubaciToolStripMenuItem.Text = "Убаци";
+            ubaciToolStripMenuItem.Click += ubaciToolStripMenuItem_Click;
             // 
             // predavanjeToolStripMenuItem
             // 
@@ -74,14 +83,16 @@
             // ubaciToolStripMenuItem1
             // 
             ubaciToolStripMenuItem1.Name = "ubaciToolStripMenuItem1";
-            ubaciToolStripMenuItem1.Size = new Size(270, 34);
+            ubaciToolStripMenuItem1.Size = new Size(189, 34);
             ubaciToolStripMenuItem1.Text = "Убаци";
+            ubaciToolStripMenuItem1.Click += ubaciToolStripMenuItem1_Click;
             // 
             // prikažiToolStripMenuItem
             // 
             prikažiToolStripMenuItem.Name = "prikažiToolStripMenuItem";
-            prikažiToolStripMenuItem.Size = new Size(270, 34);
+            prikažiToolStripMenuItem.Size = new Size(189, 34);
             prikažiToolStripMenuItem.Text = "Прикажи";
+            prikažiToolStripMenuItem.Click += prikažiToolStripMenuItem_Click;
             // 
             // ucesnikToolStripMenuItem
             // 
@@ -103,6 +114,62 @@
             prikažiToolStripMenuItem1.Size = new Size(189, 34);
             prikažiToolStripMenuItem1.Text = "Прикажи";
             prikažiToolStripMenuItem1.Click += prikažiToolStripMenuItem1_Click;
+            // 
+            // местоToolStripMenuItem
+            // 
+            местоToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { убациToolStripMenuItem, прикажиToolStripMenuItem });
+            местоToolStripMenuItem.Name = "местоToolStripMenuItem";
+            местоToolStripMenuItem.Size = new Size(79, 29);
+            местоToolStripMenuItem.Text = "Место";
+            // 
+            // убациToolStripMenuItem
+            // 
+            убациToolStripMenuItem.Name = "убациToolStripMenuItem";
+            убациToolStripMenuItem.Size = new Size(189, 34);
+            убациToolStripMenuItem.Text = "Убаци";
+            убациToolStripMenuItem.Click += убациToolStripMenuItem_Click;
+            // 
+            // прикажиToolStripMenuItem
+            // 
+            прикажиToolStripMenuItem.Name = "прикажиToolStripMenuItem";
+            прикажиToolStripMenuItem.Size = new Size(189, 34);
+            прикажиToolStripMenuItem.Text = "Прикажи";
+            прикажиToolStripMenuItem.Click += прикажиToolStripMenuItem_Click;
+            // 
+            // салаToolStripMenuItem
+            // 
+            салаToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { убациToolStripMenuItem1, прикажиToolStripMenuItem1 });
+            салаToolStripMenuItem.Name = "салаToolStripMenuItem";
+            салаToolStripMenuItem.Size = new Size(66, 29);
+            салаToolStripMenuItem.Text = "Сала";
+            // 
+            // убациToolStripMenuItem1
+            // 
+            убациToolStripMenuItem1.Name = "убациToolStripMenuItem1";
+            убациToolStripMenuItem1.Size = new Size(189, 34);
+            убациToolStripMenuItem1.Text = "Убаци";
+            убациToolStripMenuItem1.Click += убациToolStripMenuItem1_Click;
+            // 
+            // прикажиToolStripMenuItem1
+            // 
+            прикажиToolStripMenuItem1.Name = "прикажиToolStripMenuItem1";
+            прикажиToolStripMenuItem1.Size = new Size(189, 34);
+            прикажиToolStripMenuItem1.Text = "Прикажи";
+            прикажиToolStripMenuItem1.Click += прикажиToolStripMenuItem1_Click;
+            // 
+            // картаToolStripMenuItem
+            // 
+            картаToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { измениToolStripMenuItem });
+            картаToolStripMenuItem.Name = "картаToolStripMenuItem";
+            картаToolStripMenuItem.Size = new Size(74, 29);
+            картаToolStripMenuItem.Text = "Карта";
+            // 
+            // измениToolStripMenuItem
+            // 
+            измениToolStripMenuItem.Name = "измениToolStripMenuItem";
+            измениToolStripMenuItem.Size = new Size(270, 34);
+            измениToolStripMenuItem.Text = "Измени";
+            измениToolStripMenuItem.Click += измениToolStripMenuItem_Click;
             // 
             // FormPocetna
             // 
@@ -130,5 +197,13 @@
         private ToolStripMenuItem ucesnikToolStripMenuItem;
         private ToolStripMenuItem fizičkoLiceToolStripMenuItem;
         private ToolStripMenuItem prikažiToolStripMenuItem1;
+        private ToolStripMenuItem местоToolStripMenuItem;
+        private ToolStripMenuItem убациToolStripMenuItem;
+        private ToolStripMenuItem прикажиToolStripMenuItem;
+        private ToolStripMenuItem салаToolStripMenuItem;
+        private ToolStripMenuItem убациToolStripMenuItem1;
+        private ToolStripMenuItem прикажиToolStripMenuItem1;
+        private ToolStripMenuItem картаToolStripMenuItem;
+        private ToolStripMenuItem измениToolStripMenuItem;
     }
 }

@@ -56,7 +56,7 @@ CREATE TABLE impl.tblUcesnik
 (
     ID          INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     Email       NVARCHAR(255) NOT NULL,
-    Adresa      NVARCHAR(100) NULL,
+    Adresa      NVARCHAR(100) NOT NULL,
     IDMesto     INT NOT NULL,
     CONSTRAINT FK_tblUcesnik_tblMesto
         FOREIGN KEY (IDMesto) REFERENCES impl.tblMesto(ID)
@@ -435,7 +435,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF EXISTS (SELECT 1 FROM inserted WHERE Vrsta NOT IN (N'Увод', N'Главна', N'Пауза', N'Закључак'))
+    IF EXISTS (SELECT 1 FROM inserted WHERE Vrsta NOT IN (N'Увод', N'Предавање', N'Пауза', N'Закључак', N'Дискусија'))
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 60013, N'Неисправна врста ставке агенде.', 1;
@@ -521,6 +521,33 @@ GO
 -- IMPL VIEW-ОВИ
 -- =========================================================
 
+CREATE VIEW impl.vwMesto
+AS
+SELECT
+    m.ID,
+    m.PTT,
+    m.Naziv
+FROM impl.tblMesto m;
+GO
+
+CREATE VIEW impl.vwSala
+AS
+SELECT
+    s.ID,
+    s.Naziv,
+    s.Kapacitet
+FROM impl.tblSala s;
+GO
+
+CREATE VIEW impl.vwKarta
+AS
+SELECT
+    k.ID,
+    k.Vrsta,
+    k.Cena
+FROM impl.tblKarta k;
+GO
+
 CREATE VIEW impl.vwUcesnik
 AS
 SELECT
@@ -594,9 +621,41 @@ INNER JOIN impl.tblPredavanje p ON p.ID = pr.IDPredavanje
 INNER JOIN impl.tblKarta k ON k.ID = pr.IDKarta;
 GO
 
+
+
 -- =========================================================
 -- SPEC VIEW-ОВИ
 -- =========================================================
+
+CREATE VIEW spec.vw_MESTO
+WITH ENCRYPTION
+AS
+SELECT
+    [ID]        = v.ID,
+    [PTT]       = v.PTT,
+    [Naziv]     = v.Naziv
+FROM impl.vwMesto v;
+GO
+
+CREATE VIEW spec.vw_SALA
+WITH ENCRYPTION
+AS
+SELECT
+    [ID]            = v.ID,
+    [Naziv]         = v.Naziv,
+    [Kapacitet]     = v.Kapacitet
+FROM impl.vwSala v;
+GO
+
+CREATE VIEW spec.vw_KARTA
+WITH ENCRYPTION
+AS
+SELECT
+    [ID]        = v.ID,
+    [Vrsta]     = v.Vrsta,
+    [Cena]      = v.Cena
+FROM impl.vwKarta v;
+GO
 
 CREATE VIEW spec.vw_UCESNIK
 WITH ENCRYPTION
@@ -664,6 +723,24 @@ GO
 -- =========================================================
 -- API VIEW-ОВИ
 -- =========================================================
+
+CREATE VIEW api_konferencija.MESTO
+WITH ENCRYPTION
+AS
+SELECT * FROM spec.vw_MESTO;
+GO
+
+CREATE VIEW api_konferencija.SALA
+WITH ENCRYPTION
+AS
+SELECT * FROM spec.vw_SALA;
+GO
+
+CREATE VIEW api_konferencija.KARTA
+WITH ENCRYPTION
+AS
+SELECT * FROM spec.vw_KARTA;
+GO
 
 CREATE VIEW api_konferencija.UCESNIK
 WITH ENCRYPTION
@@ -1567,17 +1644,18 @@ EXEC api_konferencija.UbaciPredavanje
 GO
 
 EXEC api_konferencija.UbaciStavkuAgende 1, 1, N'Увод', 15;
-EXEC api_konferencija.UbaciStavkuAgende 1, 2, N'Главна', 60;
+EXEC api_konferencija.UbaciStavkuAgende 1, 2, N'Предавање', 60;
 EXEC api_konferencija.UbaciStavkuAgende 1, 3, N'Закључак', 15;
 
 EXEC api_konferencija.UbaciStavkuAgende 2, 1, N'Увод', 10;
-EXEC api_konferencija.UbaciStavkuAgende 2, 2, N'Главна', 50;
+EXEC api_konferencija.UbaciStavkuAgende 2, 2, N'Предавање', 50;
 EXEC api_konferencija.UbaciStavkuAgende 2, 3, N'Пауза', 10;
 EXEC api_konferencija.UbaciStavkuAgende 2, 4, N'Закључак', 10;
 
 EXEC api_konferencija.UbaciStavkuAgende 3, 1, N'Увод', 20;
-EXEC api_konferencija.UbaciStavkuAgende 3, 2, N'Главна', 70;
+EXEC api_konferencija.UbaciStavkuAgende 3, 2, N'Предавање', 70;
 EXEC api_konferencija.UbaciStavkuAgende 3, 3, N'Закључак', 20;
+EXEC api_konferencija.UbaciStavkuAgende 3, 4, N'Дискусија', 15;
 GO
 
 EXEC api_konferencija.UbaciPrijavu 1, 1, 1, '2026-03-01T10:15:00';

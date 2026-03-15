@@ -1897,7 +1897,7 @@ namespace Konferencija
                 {
                     var prikaz = lista.Select(k => new
                     {
-                        Vrsta = k.VrstaKarte.ToString() == "Standardna" ? "Стандардна" : "VIP",
+                        Vrsta = k.VrstaKarte.ToString() == "Standardna" ? "Стандардна" : k.VrstaKarte.ToString() == "Paket" ? "Пакет" : "VIP",
                         Cena = k.Cena
                     }).ToList();
 
@@ -1907,8 +1907,8 @@ namespace Konferencija
                     if (prikaziKarta.DgvKarte.Columns["Id"] != null)
                         prikaziKarta.DgvKarte.Columns["Id"].Visible = false;
 
-                    if (prikaziKarta.DgvKarte.Columns["VrstaKarte"] != null)
-                        prikaziKarta.DgvKarte.Columns["VrstaKarte"].HeaderText = "Врста";
+                    if (prikaziKarta.DgvKarte.Columns["Vrsta"] != null)
+                        prikaziKarta.DgvKarte.Columns["Vrsta"].HeaderText = "Врста";
 
                     if (prikaziKarta.DgvKarte.Columns["Cena"] != null)
                         prikaziKarta.DgvKarte.Columns["Cena"].HeaderText = "Цена";

@@ -9,6 +9,7 @@ namespace Domen
     public enum VrstaKarte
     {
         VIP,
-        Standardna
+        Standardna,
+        Paket
     }
 }

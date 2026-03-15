@@ -44,12 +44,12 @@
             dgvKarte.RowHeadersVisible = false;
             dgvKarte.RowHeadersWidth = 62;
             dgvKarte.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvKarte.Size = new Size(707, 101);
+            dgvKarte.Size = new Size(707, 133);
             dgvKarte.TabIndex = 0;
             // 
             // btnIzmeni
             // 
-            btnIzmeni.Location = new Point(221, 139);
+            btnIzmeni.Location = new Point(213, 206);
             btnIzmeni.Name = "btnIzmeni";
             btnIzmeni.Size = new Size(339, 44);
             btnIzmeni.TabIndex = 1;
@@ -61,7 +61,7 @@
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(768, 208);
+            ClientSize = new Size(761, 262);
             Controls.Add(btnIzmeni);
             Controls.Add(dgvKarte);
             Name = "FormPrikaziKartа";

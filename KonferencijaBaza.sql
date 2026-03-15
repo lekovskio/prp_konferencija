@@ -206,7 +206,7 @@ GO
 -- TRIGGER-И
 -- =========================================================
 
-CREATE TRIGGER impl.trgMestoProvera
+CREATE OR ALTER TRIGGER impl.trgMestoProvera 
 ON impl.tblMesto
 AFTER INSERT, UPDATE
 AS
@@ -219,15 +219,31 @@ BEGIN
         THROW 60001, N'ПТТ број мора бити позитивна вредност.', 1;
     END;
 
+    IF EXISTS (SELECT 1 FROM inserted WHERE PTT < 10000 OR PTT > 99999)
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60029, N'ПТТ број мора имати 5 цифара.', 1;
+    END;
+
     IF EXISTS (SELECT 1 FROM inserted WHERE LTRIM(RTRIM(Naziv)) = N'')
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 60002, N'Назив места не сме бити празан.', 1;
     END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted
+        WHERE Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60021, N'Назив места сме да садржи само слова и размак.', 1;
+    END;
 END;
 GO
 
-CREATE TRIGGER impl.trgSalaProvera
+CREATE TRIGGER impl.trgSalaProvera 
 ON impl.tblSala
 AFTER INSERT, UPDATE
 AS
@@ -245,6 +261,16 @@ BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 60004, N'Назив сале не сме бити празан.', 1;
     END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted
+        WHERE Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 ]%'
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60022, N'Назив сале сме да садржи само слова, цифре и размак.', 1;
+    END;
 END;
 GO
 
@@ -255,10 +281,10 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF EXISTS (SELECT 1 FROM inserted WHERE Vrsta NOT IN (N'VIP', N'Стандардна'))
+    IF EXISTS (SELECT 1 FROM inserted WHERE Vrsta NOT IN (N'VIP', N'Стандардна', N'Пакет'))
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW 60005, N'Неисправна врста карте. Дозвољене су: VIP и Стандардна.', 1;
+        THROW 60005, N'Неисправна врста карте. Дозвољене су: VIP, Стандардна и Пакет.', 1;
     END;
 
     IF EXISTS (SELECT 1 FROM inserted WHERE Cena <= 0)
@@ -280,6 +306,22 @@ BEGIN
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 60007, N'Неисправан формат имејл адресе.', 1;
+    END;
+
+    IF EXISTS (SELECT 1 FROM inserted WHERE LTRIM(RTRIM(Adresa)) = N'')
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60023, N'Адреса не сме бити празна.', 1;
+    END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted
+        WHERE Adresa LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 .,/-]%'
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60024, N'Адреса садржи недозвољене знакове.', 1;
     END;
 
     INSERT INTO impl.tblUcesnikLog
@@ -327,8 +369,20 @@ BEGIN
         SELECT 1
         FROM inserted
         WHERE
-            Ime LIKE N'%[^A-Za-zА-Яа-я ]%'
-            OR Prezime LIKE N'%[^A-Za-zА-Яа-я ]%'
+            LTRIM(RTRIM(Ime)) = N''
+            OR LTRIM(RTRIM(Prezime)) = N''
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60027, N'Име и презиме не смеју бити празни.', 1;
+    END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted
+        WHERE
+            Ime LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
+            OR Prezime LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
     )
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -353,6 +407,16 @@ AFTER INSERT, UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted
+        WHERE LTRIM(RTRIM(Naziv)) = N''
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60026, N'Назив правног лица не сме бити празан.', 1;
+    END;
 
     IF EXISTS (
         SELECT 1
@@ -392,6 +456,16 @@ BEGIN
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 60012, N'Назив предавања не сме бити празан.', 1;
+    END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted
+        WHERE Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 .#+-]%'
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60025, N'Назив предавања садржи недозвољене знакове.', 1;
     END;
 
     INSERT INTO impl.tblPredavanjeLog
@@ -467,6 +541,17 @@ BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 60016, N'Датум пријаве не може бити у будућности.', 1;
     END;
+
+    IF EXISTS (
+    SELECT 1
+    FROM inserted i
+    INNER JOIN impl.tblPredavanje p ON p.ID = i.IDPredavanje
+    WHERE i.Datum > DATEADD(SECOND, DATEDIFF(SECOND, '00:00:00', p.Vreme), CAST(p.Datum AS DATETIME))
+				)
+	BEGIN
+		IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+		THROW 60028, N'Датум пријаве не може бити након термина предавања.', 1;
+	END;
 
     INSERT INTO impl.tblPrijavaLog
     (
@@ -814,14 +899,18 @@ BEGIN
 END;
 GO
 
-CREATE PROCEDURE spec.uprDeleteMesto
+CREATE OR ALTER PROCEDURE spec.uprDeleteMesto
     @ID INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        DELETE FROM impl.tblMesto WHERE ID = @ID;
+        IF EXISTS (SELECT 1 FROM impl.tblUcesnik WHERE IDMesto = @ID)
+            THROW 60119, N'Постоје учесници који су везани за ово место. Прво обришите учеснике.', 1;
+
+        DELETE FROM impl.tblMesto
+        WHERE ID = @ID;
 
         IF @@ROWCOUNT = 0
             THROW 60102, N'Место са прослеђеним идентификатором не постоји.', 1;
@@ -878,14 +967,18 @@ BEGIN
 END;
 GO
 
-CREATE PROCEDURE spec.uprDeleteSala
+CREATE OR ALTER PROCEDURE spec.uprDeleteSala
     @ID INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        DELETE FROM impl.tblSala WHERE ID = @ID;
+        IF EXISTS (SELECT 1 FROM impl.tblPredavanje WHERE IDSala = @ID)
+            THROW 60120, N'У наведеној сали су већ заказана предавања. Није дозвољено брисање сале.', 1;
+
+        DELETE FROM impl.tblSala
+        WHERE ID = @ID;
 
         IF @@ROWCOUNT = 0
             THROW 60104, N'Сала са прослеђеним идентификатором не постоји.', 1;
@@ -1115,14 +1208,18 @@ BEGIN
 END;
 GO
 
-CREATE PROCEDURE spec.uprDeleteUcesnik
+CREATE OR ALTER PROCEDURE spec.uprDeleteUcesnik
     @IDUcesnik INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        DELETE FROM impl.tblUcesnik WHERE ID = @IDUcesnik;
+        IF EXISTS (SELECT 1 FROM impl.tblPrijava WHERE IDUcesnik = @IDUcesnik)
+            THROW 60121, N'Наведени учесник има активне пријаве за предавања. Није дозвољено брисање.', 1;
+
+        DELETE FROM impl.tblUcesnik
+        WHERE ID = @IDUcesnik;
 
         IF @@ROWCOUNT = 0
             THROW 60113, N'Учесник са прослеђеним идентификатором не постоји.', 1;
@@ -1135,7 +1232,7 @@ BEGIN
 END;
 GO
 
-CREATE PROCEDURE spec.uprInsertPredavanje
+CREATE OR ALTER PROCEDURE spec.uprInsertPredavanje
     @Naziv NVARCHAR(50),
     @Datum DATE,
     @Vreme TIME,
@@ -1145,6 +1242,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
+        IF NOT EXISTS (SELECT 1 FROM impl.tblSala WHERE ID = @IDSala)
+            THROW 60122, N'Не постоји наведена сала у бази. Није могуће регистровати предавање.', 1;
+
         INSERT INTO impl.tblPredavanje(Naziv, Datum, Vreme, IDSala)
         VALUES (@Naziv, @Datum, @Vreme, @IDSala);
     END TRY
@@ -1185,14 +1285,21 @@ BEGIN
 END;
 GO
 
-CREATE PROCEDURE spec.uprDeletePredavanje
+CREATE OR ALTER PROCEDURE spec.uprDeletePredavanje
     @ID INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        DELETE FROM impl.tblPredavanje WHERE ID = @ID;
+        IF EXISTS (SELECT 1 FROM impl.tblPrijava WHERE IDPredavanje = @ID)
+            THROW 60123, N'За ово предавање већ постоје пријављени учесници. Брисање је онемогућено.', 1;
+
+        IF EXISTS (SELECT 1 FROM impl.tblStavkaAgende WHERE IDPredavanje = @ID)
+            RAISERROR(N'Брисањем предавања аутоматски ће бити обрисане и све ставке његове агенде.', 10, 1);
+
+        DELETE FROM impl.tblPredavanje
+        WHERE ID = @ID;
 
         IF @@ROWCOUNT = 0
             THROW 60115, N'Предавање са прослеђеним идентификатором не постоји.', 1;
@@ -1276,7 +1383,7 @@ BEGIN
 END;
 GO
 
-CREATE PROCEDURE spec.uprInsertPrijava
+CREATE OR ALTER PROCEDURE spec.uprInsertPrijava
     @IDUcesnik INT,
     @IDPredavanje INT,
     @IDKarta INT,
@@ -1286,6 +1393,15 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
+        IF NOT EXISTS (SELECT 1 FROM impl.tblUcesnik WHERE ID = @IDUcesnik)
+            THROW 60124, N'Не постоји наведени учесник. Није могуће креирати пријаву.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM impl.tblPredavanje WHERE ID = @IDPredavanje)
+            THROW 60125, N'Не постоји наведено предавање. Није могуће креирати пријаву.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM impl.tblKarta WHERE ID = @IDKarta)
+            THROW 60126, N'Одабрани тип карте не постоји у систему.', 1;
+
         INSERT INTO impl.tblPrijava(IDUcesnik, IDPredavanje, IDKarta, Datum)
         VALUES (@IDUcesnik, @IDPredavanje, @IDKarta, @Datum);
     END TRY
@@ -1591,6 +1707,7 @@ GO
 
 EXEC api_konferencija.UbaciKartu N'Стандардна', 1500.00;
 EXEC api_konferencija.UbaciKartu N'VIP', 5000.00;
+EXEC api_konferencija.UbaciKartu N'Пакет', 35000.00;
 GO
 
 EXEC api_konferencija.UbaciFizickoLice

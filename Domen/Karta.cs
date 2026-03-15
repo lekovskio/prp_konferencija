@@ -9,8 +9,10 @@
         public override string ToString()
         {
              if(VrstaKarte == VrstaKarte.Standardna)
-                return $"Standardna - {Cena:N2}";
-             else return $"{VrstaKarte} - {Cena:N2}";
+                return $"Стандардна - {Cena:N2}";
+            if (VrstaKarte == VrstaKarte.Paket)
+                return $"Пакет - {Cena:N2}";
+            else return $"{VrstaKarte} - {Cena:N2}";
 
 
         }

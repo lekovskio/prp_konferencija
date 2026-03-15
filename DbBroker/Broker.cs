@@ -172,18 +172,16 @@ namespace DbBroker
                 SqlCommand cmd = connection.CreateCommand();
                 cmd.CommandType = CommandType.Text;
                 cmd.CommandText = @"SELECT ID, Vrsta, Cena
-                            FROM api_konferencija.KARTA
-                            ORDER BY ID";
+                    FROM api_konferencija.KARTA
+                    ORDER BY ID";
 
                 using SqlDataReader reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
-                    string vrsta = reader["Vrsta"].ToString();
-
                     lista.Add(new Karta
                     {
                         Id = (int)reader["ID"],
-                        VrstaKarte = vrsta == "VIP" ? VrstaKarte.VIP : VrstaKarte.Standardna,
+                        VrstaKarte = MapirajVrstuKarteIzBaze(reader["Vrsta"].ToString()),
                         Cena = (decimal)reader["Cena"]
                     });
                 }
@@ -200,7 +198,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void SacuvajKartu(Karta k)
         {
             try
@@ -212,7 +209,7 @@ namespace DbBroker
                 cmd.CommandText = "api_konferencija.UbaciKartu";
 
                 cmd.Parameters.Clear();
-                cmd.Parameters.AddWithValue("@Vrsta", k.VrstaKarte == VrstaKarte.VIP ? "VIP" : "Standardna");
+                cmd.Parameters.AddWithValue("@Vrsta", MapirajVrstuKarteZaBazu(k.VrstaKarte));
                 cmd.Parameters.AddWithValue("@Cena", k.Cena);
 
                 cmd.ExecuteNonQuery();
@@ -227,7 +224,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void IzmeniKartu(Karta k)
         {
             try
@@ -240,7 +236,7 @@ namespace DbBroker
 
                 cmd.Parameters.Clear();
                 cmd.Parameters.AddWithValue("@ID", k.Id);
-                cmd.Parameters.AddWithValue("@Vrsta", k.VrstaKarte == VrstaKarte.VIP ? "VIP" : "Standardna");
+                cmd.Parameters.AddWithValue("@Vrsta", MapirajVrstuKarteZaBazu(k.VrstaKarte));
                 cmd.Parameters.AddWithValue("@Cena", k.Cena);
 
                 cmd.ExecuteNonQuery();
@@ -255,7 +251,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void ObrisiKartu(int id)
         {
             try
@@ -280,6 +275,26 @@ namespace DbBroker
             {
                 connection.CloseConnection();
             }
+        }
+        private VrstaKarte MapirajVrstuKarteIzBaze(string vrsta)
+        {
+            return vrsta switch
+            {
+                "VIP" => VrstaKarte.VIP,
+                "Стандардна" => VrstaKarte.Standardna,
+                "Пакет" => VrstaKarte.Paket,
+                _ => throw new Exception("Nepoznata vrsta karte u bazi.")
+            };
+        }
+        private string MapirajVrstuKarteZaBazu(VrstaKarte vrsta)
+        {
+            return vrsta switch
+            {
+                VrstaKarte.VIP => "VIP",
+                VrstaKarte.Standardna => "Стандардна",
+                VrstaKarte.Paket => "Пакет",
+                _ => throw new Exception("Nepoznata vrsta karte.")
+            };
         }
 
         /*
@@ -758,7 +773,7 @@ namespace DbBroker
                         Karta = new Karta
                         {
                             Id = (int)reader["ID карте"],
-                            VrstaKarte = vrstaKarte == "VIP" ? VrstaKarte.VIP : VrstaKarte.Standardna,
+                            VrstaKarte = MapirajVrstuKarteIzBaze(vrstaKarte),
                             Cena = (decimal)reader["Цена карте"]
                         },
                         Datum = (DateTime)reader["Датум пријаве"]
@@ -829,7 +844,7 @@ namespace DbBroker
                         Karta = new Karta
                         {
                             Id = (int)reader["ID карте"],
-                            VrstaKarte = vrstaKarte == "VIP" ? VrstaKarte.VIP : VrstaKarte.Standardna,
+                            VrstaKarte = MapirajVrstuKarteIzBaze(vrstaKarte),
                             Cena = (decimal)reader["Цена карте"]
                         },
                         Datum = (DateTime)reader["Датум пријаве"]

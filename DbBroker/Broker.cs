@@ -212,7 +212,7 @@ namespace DbBroker
                 cmd.CommandText = "api_konferencija.UbaciKartu";
 
                 cmd.Parameters.Clear();
-                cmd.Parameters.AddWithValue("@Vrsta", k.VrstaKarte == VrstaKarte.VIP ? "VIP" : "Стандардна");
+                cmd.Parameters.AddWithValue("@Vrsta", k.VrstaKarte == VrstaKarte.VIP ? "VIP" : "Standardna");
                 cmd.Parameters.AddWithValue("@Cena", k.Cena);
 
                 cmd.ExecuteNonQuery();
@@ -240,7 +240,7 @@ namespace DbBroker
 
                 cmd.Parameters.Clear();
                 cmd.Parameters.AddWithValue("@ID", k.Id);
-                cmd.Parameters.AddWithValue("@Vrsta", k.VrstaKarte == VrstaKarte.VIP ? "VIP" : "Стандардна");
+                cmd.Parameters.AddWithValue("@Vrsta", k.VrstaKarte == VrstaKarte.VIP ? "VIP" : "Standardna");
                 cmd.Parameters.AddWithValue("@Cena", k.Cena);
 
                 cmd.ExecuteNonQuery();

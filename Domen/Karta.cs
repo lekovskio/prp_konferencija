@@ -8,7 +8,11 @@
 
         public override string ToString()
         {
-            return $"{VrstaKarte} - {Cena:N2}";
+             if(VrstaKarte == VrstaKarte.Standardna)
+                return $"Standardna - {Cena:N2}";
+             else return $"{VrstaKarte} - {Cena:N2}";
+
+
         }
     }
 }

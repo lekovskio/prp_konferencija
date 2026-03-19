@@ -68,10 +68,11 @@ namespace Konferencija
             formPrikaziSala.ShowDialog();
         }
 
-        private void измениToolStripMenuItem_Click(object sender, EventArgs e)
+     
+
+        private void FormPocetna_Load(object sender, EventArgs e)
         {
-            FormPrikaziKartа formKara = new FormPrikaziKartа();
-            formKara.ShowDialog();
+
         }
     }
 }

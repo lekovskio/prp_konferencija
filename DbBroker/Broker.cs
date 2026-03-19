@@ -35,7 +35,6 @@ namespace DbBroker
 
         */
 
-
         public List<Sala> VratiSveSale()
         {
             List<Sala> lista = new List<Sala>();
@@ -73,7 +72,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void SacuvajSalu(Sala s)
         {
             try
@@ -100,7 +98,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void IzmeniSalu(Sala s)
         {
             try
@@ -128,7 +125,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
         public void ObrisiSalu(int id)
         {
             try
@@ -153,148 +149,6 @@ namespace DbBroker
             {
                 connection.CloseConnection();
             }
-        }
-
-        /*
-
-        KARTE
-
-        */
-
-        public List<Karta> VratiSveKarte()
-        {
-            List<Karta> lista = new List<Karta>();
-
-            try
-            {
-                connection.OpenConnection();
-
-                SqlCommand cmd = connection.CreateCommand();
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = @"SELECT ID, Vrsta, Cena
-                    FROM api_konferencija.KARTA
-                    ORDER BY ID";
-
-                using SqlDataReader reader = cmd.ExecuteReader();
-                while (reader.Read())
-                {
-                    lista.Add(new Karta
-                    {
-                        Id = (int)reader["ID"],
-                        VrstaKarte = MapirajVrstuKarteIzBaze(reader["Vrsta"].ToString()),
-                        Cena = (decimal)reader["Cena"]
-                    });
-                }
-
-                return lista;
-            }
-            catch (SqlException ex)
-            {
-                Debug.WriteLine(">>> GRESKA: " + ex.Message);
-                throw;
-            }
-            finally
-            {
-                connection.CloseConnection();
-            }
-        }
-        public void SacuvajKartu(Karta k)
-        {
-            try
-            {
-                connection.OpenConnection();
-
-                SqlCommand cmd = connection.CreateCommand();
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.CommandText = "api_konferencija.UbaciKartu";
-
-                cmd.Parameters.Clear();
-                cmd.Parameters.AddWithValue("@Vrsta", MapirajVrstuKarteZaBazu(k.VrstaKarte));
-                cmd.Parameters.AddWithValue("@Cena", k.Cena);
-
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Debug.WriteLine(">>> GRESKA: " + ex.Message);
-                throw;
-            }
-            finally
-            {
-                connection.CloseConnection();
-            }
-        }
-        public void IzmeniKartu(Karta k)
-        {
-            try
-            {
-                connection.OpenConnection();
-
-                SqlCommand cmd = connection.CreateCommand();
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.CommandText = "api_konferencija.PromeniKartu";
-
-                cmd.Parameters.Clear();
-                cmd.Parameters.AddWithValue("@ID", k.Id);
-                cmd.Parameters.AddWithValue("@Vrsta", MapirajVrstuKarteZaBazu(k.VrstaKarte));
-                cmd.Parameters.AddWithValue("@Cena", k.Cena);
-
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Debug.WriteLine(">>> GRESKA: " + ex.Message);
-                throw;
-            }
-            finally
-            {
-                connection.CloseConnection();
-            }
-        }
-        public void ObrisiKartu(int id)
-        {
-            try
-            {
-                connection.OpenConnection();
-
-                SqlCommand cmd = connection.CreateCommand();
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.CommandText = "api_konferencija.IzbaciKartu";
-
-                cmd.Parameters.Clear();
-                cmd.Parameters.AddWithValue("@ID", id);
-
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Debug.WriteLine(">>> GRESKA: " + ex.Message);
-                throw;
-            }
-            finally
-            {
-                connection.CloseConnection();
-            }
-        }
-        private VrstaKarte MapirajVrstuKarteIzBaze(string vrsta)
-        {
-            return vrsta switch
-            {
-                "VIP" => VrstaKarte.VIP,
-                "Стандардна" => VrstaKarte.Standardna,
-                "Пакет" => VrstaKarte.Paket,
-                _ => throw new Exception("Nepoznata vrsta karte u bazi.")
-            };
-        }
-        private string MapirajVrstuKarteZaBazu(VrstaKarte vrsta)
-        {
-            return vrsta switch
-            {
-                VrstaKarte.VIP => "VIP",
-                VrstaKarte.Standardna => "Стандардна",
-                VrstaKarte.Paket => "Пакет",
-                _ => throw new Exception("Nepoznata vrsta karte.")
-            };
         }
 
         /*
@@ -338,6 +192,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void SacuvajMesto(Mesto m)
         {
             try
@@ -364,6 +219,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void IzmeniMesto(Mesto m)
         {
             try
@@ -391,6 +247,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void ObrisiMesto(int id)
         {
             try
@@ -441,7 +298,8 @@ namespace DbBroker
                 [Време],
                 [ID сале],
                 [Сала],
-                [Капацитет сале]
+                [Капацитет сале],
+                [Укупно трајање]
             FROM api_konferencija.PREDAVANJE
             ORDER BY [Датум], [Време], [ID]";
 
@@ -454,6 +312,9 @@ namespace DbBroker
                         Naziv = reader["Назив"].ToString(),
                         Datum = (DateTime)reader["Датум"],
                         Vreme = (TimeSpan)reader["Време"],
+                        UkupnoTrajanje = reader["Укупно трајање"] == DBNull.Value
+                            ? null
+                            : (int?)reader["Укупно трајање"],
                         Sala = new Sala
                         {
                             Id = (int)reader["ID сале"],
@@ -475,6 +336,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void SacuvajPredavanje(Predavanje p)
         {
             try
@@ -503,6 +365,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void IzmeniPredavanje(Predavanje p)
         {
             try
@@ -532,6 +395,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void ObrisiPredavanje(int id)
         {
             try
@@ -576,6 +440,7 @@ namespace DbBroker
                 _ => throw new Exception("Nepoznata vrsta agende.")
             };
         }
+
         private string MapirajVrstuAgendeZaBazu(VrstaAgende vrsta)
         {
             return vrsta switch
@@ -586,6 +451,28 @@ namespace DbBroker
                 VrstaAgende.Pauza => "Пауза",
                 VrstaAgende.Zakljucak => "Закључак",
                 _ => throw new Exception("Nepoznata vrsta agende.")
+            };
+        }
+
+        private VrstaKarte MapirajVrstuKarteIzBaze(string vrsta)
+        {
+            return vrsta switch
+            {
+                "VIP" => VrstaKarte.VIP,
+                "Стандардна" => VrstaKarte.Standardna,
+                "Пакет" => VrstaKarte.Paket,
+                _ => throw new Exception("Nepoznata vrsta karte u bazi.")
+            };
+        }
+
+        private string MapirajVrstuKarteZaBazu(VrstaKarte vrsta)
+        {
+            return vrsta switch
+            {
+                VrstaKarte.VIP => "VIP",
+                VrstaKarte.Standardna => "Стандардна",
+                VrstaKarte.Paket => "Пакет",
+                _ => throw new Exception("Nepoznata vrsta karte.")
             };
         }
 
@@ -636,6 +523,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void SacuvajStavkuAgende(StavkaAgende sa)
         {
             try
@@ -664,6 +552,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void IzmeniStavkuAgende(StavkaAgende sa)
         {
             try
@@ -692,6 +581,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void ObrisiStavkuAgende(int idPredavanja, int rb)
         {
             try
@@ -744,9 +634,8 @@ namespace DbBroker
                 [Предавање],
                 [Датум предавања],
                 [Време предавања],
-                [ID карте],
+                [Број карте],
                 [Врста карте],
-                [Цена карте],
                 [Датум пријаве]
             FROM api_konferencija.PRIJAVA
             ORDER BY [Датум пријаве] DESC";
@@ -754,8 +643,6 @@ namespace DbBroker
                 using SqlDataReader reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
-                    string vrstaKarte = reader["Врста карте"].ToString();
-
                     lista.Add(new Prijava
                     {
                         Ucesnik = new Ucesnik
@@ -770,12 +657,8 @@ namespace DbBroker
                             Datum = (DateTime)reader["Датум предавања"],
                             Vreme = (TimeSpan)reader["Време предавања"]
                         },
-                        Karta = new Karta
-                        {
-                            Id = (int)reader["ID карте"],
-                            VrstaKarte = MapirajVrstuKarteIzBaze(vrstaKarte),
-                            Cena = (decimal)reader["Цена карте"]
-                        },
+                        VrstaKarte = MapirajVrstuKarteIzBaze(reader["Врста карте"].ToString()),
+                        BrojKarte = (int)reader["Број карте"],
                         Datum = (DateTime)reader["Датум пријаве"]
                     });
                 }
@@ -792,6 +675,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public List<Prijava> VratiPrijaveZaPredavanje(int idPredavanja)
         {
             List<Prijava> lista = new List<Prijava>();
@@ -803,21 +687,20 @@ namespace DbBroker
                 SqlCommand cmd = connection.CreateCommand();
                 cmd.CommandType = CommandType.Text;
                 cmd.CommandText = @"
-        SELECT
-            [ID учесника],
-            [Учесник],
-            [Имејл],
-            [ID предавања],
-            [Предавање],
-            [Датум предавања],
-            [Време предавања],
-            [ID карте],
-            [Врста карте],
-            [Цена карте],
-            [Датум пријаве]
-        FROM api_konferencija.PRIJAVA
-        WHERE [ID предавања] = @IDPredavanja
-        ORDER BY [Датум пријаве] DESC";
+            SELECT
+                [ID учесника],
+                [Учесник],
+                [Имејл],
+                [ID предавања],
+                [Предавање],
+                [Датум предавања],
+                [Време предавања],
+                [Број карте],
+                [Врста карте],
+                [Датум пријаве]
+            FROM api_konferencija.PRIJAVA
+            WHERE [ID предавања] = @IDPredavanja
+            ORDER BY [Датум пријаве] DESC";
 
                 cmd.Parameters.Clear();
                 cmd.Parameters.AddWithValue("@IDPredavanja", idPredavanja);
@@ -825,8 +708,6 @@ namespace DbBroker
                 using SqlDataReader reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
-                    string vrstaKarte = reader["Врста карте"].ToString();
-
                     lista.Add(new Prijava
                     {
                         Ucesnik = new Ucesnik
@@ -841,12 +722,8 @@ namespace DbBroker
                             Datum = (DateTime)reader["Датум предавања"],
                             Vreme = (TimeSpan)reader["Време предавања"]
                         },
-                        Karta = new Karta
-                        {
-                            Id = (int)reader["ID карте"],
-                            VrstaKarte = MapirajVrstuKarteIzBaze(vrstaKarte),
-                            Cena = (decimal)reader["Цена карте"]
-                        },
+                        VrstaKarte = MapirajVrstuKarteIzBaze(reader["Врста карте"].ToString()),
+                        BrojKarte = (int)reader["Број карте"],
                         Datum = (DateTime)reader["Датум пријаве"]
                     });
                 }
@@ -863,6 +740,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void SacuvajPrijavu(Prijava p)
         {
             try
@@ -876,7 +754,7 @@ namespace DbBroker
                 cmd.Parameters.Clear();
                 cmd.Parameters.AddWithValue("@IDUcesnik", p.Ucesnik.Id);
                 cmd.Parameters.AddWithValue("@IDPredavanje", p.Predavanje.Id);
-                cmd.Parameters.AddWithValue("@IDKarta", p.Karta.Id);
+                cmd.Parameters.AddWithValue("@VrstaKarte", MapirajVrstuKarteZaBazu(p.VrstaKarte));
                 cmd.Parameters.AddWithValue("@Datum", p.Datum);
 
                 cmd.ExecuteNonQuery();
@@ -891,6 +769,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void ObrisiPrijavu(int idUcesnik, int idPredavanje, DateTime datum)
         {
             try
@@ -918,7 +797,6 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
 
         /*
 
@@ -984,6 +862,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void SacuvajFizickoLice(FizickoLice fl)
         {
             try
@@ -1018,6 +897,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void SacuvajPravnoLice(PravnoLice pl)
         {
             try
@@ -1051,6 +931,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void ObrisiUcesnika(int id)
         {
             try
@@ -1076,6 +957,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public object VratiUcesnikaPoId(int id)
         {
             try
@@ -1154,6 +1036,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void IzmeniFizickoLice(FizickoLice fl)
         {
             try
@@ -1184,6 +1067,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public void IzmeniPravnoLice(PravnoLice pl)
         {
             try
@@ -1213,6 +1097,7 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
+
         public List<Ucesnik> VratiSveUcesnikeZaPrijavu()
         {
             List<Ucesnik> lista = new List<Ucesnik>();
@@ -1289,7 +1174,5 @@ namespace DbBroker
                 connection.CloseConnection();
             }
         }
-
-
     }
 }

@@ -17,6 +17,7 @@ namespace Domen
         public DateTime Datum { get; set; }
         public TimeSpan Vreme { get; set; }
         public Sala Sala { get; set; }
+        public int? UkupnoTrajanje { get; set; }
         public List<StavkaAgende> StavkeAgende { get; set; }
     }
 }

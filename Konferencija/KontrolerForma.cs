@@ -29,7 +29,6 @@ namespace Konferencija
         public void ZakaciFormuUcesnik(FormUnosUcesnik forma) { this.ubaciUcesnik = forma; }
         public void ZakaciFormuUcesnikPrikaz(FormPrikaziUcesnik forma) { this.prikaziUcesnik = forma; }
 
-
         private FormUnosPredavanje unosPredavanje;
         private FormPrikaziPredavanje prikaziPredavanje;
 
@@ -57,7 +56,6 @@ namespace Konferencija
         {
             this.formaPrijave = forma;
         }
-
 
         private FormUnosPrijave formaUnosPrijave;
         public void ZakaciFormuUnosPrijave(FormUnosPrijave forma)
@@ -88,19 +86,6 @@ namespace Konferencija
         {
             this.prikaziSala = forma;
         }
-
-        private FormUnosKarta unosKarta;
-        private FormPrikaziKartа prikaziKarta;
-
-        public void ZakaciFormuKarta(FormUnosKarta forma)
-        {
-            this.unosKarta = forma;
-        }
-        public void ZakaciFormuKartaPrikaz(FormPrikaziKartа forma)
-        {
-            this.prikaziKarta = forma;
-        }
-
 
         /*
          
@@ -192,7 +177,6 @@ namespace Konferencija
 
             if (ubaciUcesnik.PnlFizicko.Visible)
             {
-
                 ubaciUcesnik.TxtIme.BackColor = Color.White;
                 ubaciUcesnik.TxtPrezime.BackColor = Color.White;
                 ubaciUcesnik.TxtJMBG.BackColor = Color.White;
@@ -236,7 +220,6 @@ namespace Konferencija
                 }
             }
 
-
             if (string.IsNullOrEmpty(ubaciUcesnik.TxtEmail.Text))
             {
                 val = false;
@@ -262,8 +245,8 @@ namespace Konferencija
                 {
                     prikaziUcesnik.DgvUcesnici.DataSource = lista;
 
-                    prikaziUcesnik.DgvUcesnici.Columns["Identitet"].HeaderText = "Име и презиме / Назив фирме";
-                    prikaziUcesnik.DgvUcesnici.Columns["Tip"].HeaderText = "Категорија";
+                    prikaziUcesnik.DgvUcesnici.Columns["Identitet"].HeaderText = "Ime i prezime / Naziv firme";
+                    prikaziUcesnik.DgvUcesnici.Columns["Tip"].HeaderText = "Kategorija";
                     prikaziUcesnik.DgvUcesnici.Columns["Pin"].HeaderText = "ЈМБГ / ПИБ";
                     prikaziUcesnik.DgvUcesnici.Columns["Id"].Visible = false;
                 }
@@ -271,8 +254,6 @@ namespace Konferencija
                 {
                     MessageBox.Show("Не постоје учесници!", "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
-
-
             }
             catch (Exception ex)
             {
@@ -287,15 +268,12 @@ namespace Konferencija
                 {
                     int id = (int)prikaziUcesnik.DgvUcesnici.SelectedRows[0].Cells["Id"].Value;
 
-
                     if (MessageBox.Show("Обриши?", "Потврда", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
                         Kontroler.Instance.ObrisiUcesnik(id);
                         MessageBox.Show("Успешно обрисан учесник!", "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
                         PopuniUcesnike();
                     }
-
                 }
                 else
                 {
@@ -426,13 +404,11 @@ namespace Konferencija
             }
         }
 
-
         /*
          
         UBACI/IZMENI/PRIKAZI/OBRISI PREDAVANJE
 
          */
-
 
         internal void PopuniSale()
         {
@@ -480,15 +456,16 @@ namespace Konferencija
                     prikaziPredavanje.DgvPredavanja.Columns["Vreme"].HeaderText = "Време";
                     prikaziPredavanje.DgvPredavanja.Columns["Sala"].HeaderText = "Сала";
 
+                    if (prikaziPredavanje.DgvPredavanja.Columns["UkupnoTrajanje"] != null)
+                        prikaziPredavanje.DgvPredavanja.Columns["UkupnoTrajanje"].HeaderText = "Укупно трајање (мин)";
+
                     if (prikaziPredavanje.DgvPredavanja.Columns["StavkeAgende"] != null)
-                    {
                         prikaziPredavanje.DgvPredavanja.Columns["StavkeAgende"].Visible = false;
-                    }
                 }
                 else
                 {
                     prikaziPredavanje.DgvPredavanja.DataSource = null;
-                    MessageBox.Show("Не постоје обавештења!", "Грешка",
+                    MessageBox.Show("Не постоје предавања!", "Грешка",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
@@ -674,7 +651,6 @@ namespace Konferencija
             }
         }
 
-
         /*
 
        UBACI/IZMENI/PRIKAZI/OBRISI STAVKA AGENDE
@@ -694,8 +670,19 @@ namespace Konferencija
         {
             try
             {
+                var vrsteAgende = new Dictionary<VrstaAgende, string>
+        {
+            { VrstaAgende.Uvod,      "Увод"      },
+            { VrstaAgende.Predavanje,"Предавање" },
+            { VrstaAgende.Pauza,     "Пауза"     },
+            { VrstaAgende.Zakljucak, "Закључак"  },
+            { VrstaAgende.Diskusija, "Дискусија" }
+        };
+
                 formaStavkeAgende.CmbVrsta.DataSource = null;
-                formaStavkeAgende.CmbVrsta.DataSource = Enum.GetValues(typeof(VrstaAgende));
+                formaStavkeAgende.CmbVrsta.DataSource = vrsteAgende.ToList();
+                formaStavkeAgende.CmbVrsta.DisplayMember = "Value";
+                formaStavkeAgende.CmbVrsta.ValueMember = "Key";
             }
             catch (Exception ex)
             {
@@ -782,7 +769,7 @@ namespace Konferencija
                 {
                     IdPredavanja = trenutnoPredavanjeZaStavke.Id,
                     Rb = int.Parse(formaStavkeAgende.TxtRb.Text),
-                    VrstaAgende = (VrstaAgende)formaStavkeAgende.CmbVrsta.SelectedItem,
+                    VrstaAgende = (VrstaAgende)formaStavkeAgende.CmbVrsta.SelectedValue,
                     Trajanje = int.Parse(formaStavkeAgende.TxtTrajanje.Text)
                 };
 
@@ -793,6 +780,7 @@ namespace Konferencija
 
                 OcistiPoljaStavkeAgende();
                 PopuniStavkeAgende();
+                PopuniPredavanja();
             }
             catch (Exception ex)
             {
@@ -812,7 +800,7 @@ namespace Konferencija
 
                 formaStavkeAgende.TxtRb.Text = sa.Rb.ToString();
                 formaStavkeAgende.TxtTrajanje.Text = sa.Trajanje.ToString();
-                formaStavkeAgende.CmbVrsta.SelectedItem = sa.VrstaAgende;
+                formaStavkeAgende.CmbVrsta.SelectedValue = sa.VrstaAgende;
             }
             catch
             {
@@ -843,7 +831,7 @@ namespace Konferencija
                 {
                     IdPredavanja = selektovana.IdPredavanja,
                     Rb = selektovana.Rb,
-                    VrstaAgende = (VrstaAgende)formaStavkeAgende.CmbVrsta.SelectedItem,
+                    VrstaAgende = (VrstaAgende)formaStavkeAgende.CmbVrsta.SelectedValue,
                     Trajanje = int.Parse(formaStavkeAgende.TxtTrajanje.Text)
                 };
 
@@ -854,6 +842,7 @@ namespace Konferencija
 
                 OcistiPoljaStavkeAgende();
                 PopuniStavkeAgende();
+                PopuniPredavanja();
             }
             catch (Exception ex)
             {
@@ -890,6 +879,7 @@ namespace Konferencija
 
                     OcistiPoljaStavkeAgende();
                     PopuniStavkeAgende();
+                    PopuniPredavanja();
                 }
             }
             catch (Exception ex)
@@ -935,29 +925,7 @@ namespace Konferencija
                 formaPrijave.LblPredavanje.Text = $"Предавање: {predavanje.Naziv}";
             }
         }
-        internal void PopuniKarteZaPrijave()
-        {
-            try
-            {
-                List<Karta>? lista = Kontroler.Instance.VratiSveKarte();
-
-                if (lista != null && lista.Count > 0)
-                {
-                    formaPrijave.CmbKarta.DataSource = null;
-                    formaPrijave.CmbKarta.DataSource = lista;
-                }
-                else
-                {
-                    MessageBox.Show("Не постоје карте!",
-                        "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Систем не може да учита карте: " + ex.Message,
-                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
+        
         internal void PopuniPrijave()
         {
             try
@@ -973,9 +941,8 @@ namespace Konferencija
                         IDUcesnik = p.Ucesnik.Id,
                         Email = p.Ucesnik.Email,
                         IDPredavanje = p.Predavanje.Id,
-                        IDKarta = p.Karta.Id,
-                        VrstaKarte = p.Karta.VrstaKarte.ToString(),
-                        Cena = p.Karta.Cena,
+                        BrojKarte = p.BrojKarte,
+                        VrstaKarte = p.VrstaKarte.ToString(),
                         Datum = p.Datum
                     })
                     .ToList();
@@ -989,17 +956,14 @@ namespace Konferencija
                 if (formaPrijave.DgvPrijave.Columns["IDPredavanje"] != null)
                     formaPrijave.DgvPrijave.Columns["IDPredavanje"].Visible = false;
 
-                if (formaPrijave.DgvPrijave.Columns["IDKarta"] != null)
-                    formaPrijave.DgvPrijave.Columns["IDKarta"].Visible = false;
+                if (formaPrijave.DgvPrijave.Columns["BrojKarte"] != null)
+                    formaPrijave.DgvPrijave.Columns["BrojKarte"].HeaderText = "Број карте";
 
                 if (formaPrijave.DgvPrijave.Columns["Email"] != null)
                     formaPrijave.DgvPrijave.Columns["Email"].HeaderText = "Имејл учесника";
 
                 if (formaPrijave.DgvPrijave.Columns["VrstaKarte"] != null)
                     formaPrijave.DgvPrijave.Columns["VrstaKarte"].HeaderText = "Врста карте";
-
-                if (formaPrijave.DgvPrijave.Columns["Cena"] != null)
-                    formaPrijave.DgvPrijave.Columns["Cena"].HeaderText = "Цена";
 
                 if (formaPrijave.DgvPrijave.Columns["Datum"] != null)
                     formaPrijave.DgvPrijave.Columns["Datum"].HeaderText = "Датум пријаве";
@@ -1045,14 +1009,14 @@ namespace Konferencija
             try
             {
                 Ucesnik u = (Ucesnik)formaPrijave.CmbUcesnik.SelectedItem;
-                Karta k = (Karta)formaPrijave.CmbKarta.SelectedItem;
+                VrstaKarte vrstaKarte = (VrstaKarte)formaPrijave.CmbKarta.SelectedValue;
 
                 Prijava p = new Prijava
                 {
                     Ucesnik = u,
                     Predavanje = trenutnoPredavanjeZaPrijave,
-                    Karta = k,
-                    Datum = formaPrijave.DtpDatum.Value.Date
+                    VrstaKarte = vrstaKarte,
+                    Datum = formaPrijave.DtpDatum.Value
                 };
 
                 Kontroler.Instance.SacuvajPrijavu(p);
@@ -1175,29 +1139,7 @@ namespace Konferencija
                     "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        internal void PopuniKarteZaUnosPrijave()
-        {
-            try
-            {
-                List<Karta>? lista = Kontroler.Instance.VratiSveKarte();
-
-                if (lista != null && lista.Count > 0)
-                {
-                    formaUnosPrijave.CmbKarta.DataSource = null;
-                    formaUnosPrijave.CmbKarta.DataSource = lista;
-                }
-                else
-                {
-                    MessageBox.Show("Не постоје карте!",
-                        "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Систем не може да учита карте: " + ex.Message,
-                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
+        
         internal void PopuniPrijaveZaUnosFormu()
         {
             try
@@ -1213,9 +1155,8 @@ namespace Konferencija
                         IDUcesnik = p.Ucesnik.Id,
                         Email = p.Ucesnik.Email,
                         IDPredavanje = p.Predavanje.Id,
-                        IDKarta = p.Karta.Id,
-                        VrstaKarte = p.Karta.VrstaKarte.ToString(),
-                        Cena = p.Karta.Cena,
+                        BrojKarte = p.BrojKarte,
+                        VrstaKarte = p.VrstaKarte.ToString(),
                         Datum = p.Datum
                     })
                     .ToList();
@@ -1229,17 +1170,14 @@ namespace Konferencija
                 if (formaUnosPrijave.DgvPrijave.Columns["IDPredavanje"] != null)
                     formaUnosPrijave.DgvPrijave.Columns["IDPredavanje"].Visible = false;
 
-                if (formaUnosPrijave.DgvPrijave.Columns["IDKarta"] != null)
-                    formaUnosPrijave.DgvPrijave.Columns["IDKarta"].Visible = false;
+                if (formaUnosPrijave.DgvPrijave.Columns["BrojKarte"] != null)
+                    formaUnosPrijave.DgvPrijave.Columns["BrojKarte"].HeaderText = "Број карте";
 
                 if (formaUnosPrijave.DgvPrijave.Columns["Email"] != null)
                     formaUnosPrijave.DgvPrijave.Columns["Email"].HeaderText = "Имејл учесника";
 
                 if (formaUnosPrijave.DgvPrijave.Columns["VrstaKarte"] != null)
                     formaUnosPrijave.DgvPrijave.Columns["VrstaKarte"].HeaderText = "Врста карте";
-
-                if (formaUnosPrijave.DgvPrijave.Columns["Cena"] != null)
-                    formaUnosPrijave.DgvPrijave.Columns["Cena"].HeaderText = "Цена";
 
                 if (formaUnosPrijave.DgvPrijave.Columns["Datum"] != null)
                     formaUnosPrijave.DgvPrijave.Columns["Datum"].HeaderText = "Датум пријаве";
@@ -1294,13 +1232,13 @@ namespace Konferencija
             {
                 Predavanje predavanje = (Predavanje)formaUnosPrijave.CmbPredavanje.SelectedItem;
                 Ucesnik u = (Ucesnik)formaUnosPrijave.CmbUcesnik.SelectedItem;
-                Karta k = (Karta)formaUnosPrijave.CmbKarta.SelectedItem;
+                VrstaKarte vrstaKarte = (VrstaKarte)formaUnosPrijave.CmbKarta.SelectedValue;
 
                 Prijava p = new Prijava
                 {
                     Ucesnik = u,
                     Predavanje = predavanje,
-                    Karta = k,
+                    VrstaKarte = vrstaKarte,
                     Datum = formaUnosPrijave.DtpDatum.Value
                 };
 
@@ -1371,20 +1309,60 @@ namespace Konferencija
                 }
                 else
                 {
-                    MessageBox.Show(
-                        "Не постоје учесници!",
-                        "Грешка",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                    MessageBox.Show("Не постоје учесници!", "Грешка",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    "Систем не може да учита учеснике: " + ex.Message,
-                    "Грешка",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                MessageBox.Show("Систем не може да учита учеснике: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        internal void PopuniVrsteKarataZaPrijave()
+        {
+            try
+            {
+                var vrsteKarata = new Dictionary<VrstaKarte, string>
+        {
+            { VrstaKarte.VIP,       "VIP"        },
+            { VrstaKarte.Standardna,"Стандардна" },
+            { VrstaKarte.Paket,     "Пакет"      }
+        };
+
+                formaPrijave.CmbKarta.DataSource = null;
+                formaPrijave.CmbKarta.DataSource = vrsteKarata.ToList();
+                formaPrijave.CmbKarta.DisplayMember = "Value";
+                formaPrijave.CmbKarta.ValueMember = "Key";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита врсте карата: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        internal void PopuniVrsteKarataZaUnosPrijave()
+        {
+            try
+            {
+                var vrsteKarata = new Dictionary<VrstaKarte, string>
+        {
+            { VrstaKarte.VIP,       "VIP"        },
+            { VrstaKarte.Standardna,"Стандардна" },
+            { VrstaKarte.Paket,     "Пакет"      }
+        };
+
+                formaUnosPrijave.CmbKarta.DataSource = null;
+                formaUnosPrijave.CmbKarta.DataSource = vrsteKarata.ToList();
+                formaUnosPrijave.CmbKarta.DisplayMember = "Value";
+                formaUnosPrijave.CmbKarta.ValueMember = "Key";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Систем не може да учита врсте карата: " + ex.Message,
+                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -1392,7 +1370,7 @@ namespace Konferencija
 
             UBACI/IZMENI/PRIKAZI/OBRISI MESTO
 
-     */
+        */
 
         private bool ValidacijaUnosMesta()
         {
@@ -1591,6 +1569,7 @@ namespace Konferencija
           UBACI/IZMENI/PRIKAZI/OBRISI SALA
 
         */
+
         private bool ValidacijaUnosSale()
         {
             bool validno = true;
@@ -1779,150 +1758,6 @@ namespace Konferencija
             catch (Exception ex)
             {
                 MessageBox.Show("Систем не може да обрише салу: " + ex.Message,
-                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        /*
-
-          UBACI/IZMENI/PRIKAZI/OBRISI KARTA
-
-        */
-
-        internal void PopuniVrsteKarata()
-        {
-            try
-            {
-                unosKarta.CmbVrsta.DataSource = null;
-                unosKarta.CmbVrsta.DataSource = Enum.GetValues(typeof(VrstaKarte));
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Систем не може да учита врсте карата: " + ex.Message,
-                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-        private bool ValidacijaUnosKarte()
-        {
-            bool validno = true;
-
-            unosKarta.TxtCena.BackColor = Color.White;
-
-            if (string.IsNullOrWhiteSpace(unosKarta.TxtCena.Text) ||
-                !decimal.TryParse(unosKarta.TxtCena.Text, out decimal cena) || cena <= 0)
-            {
-                validno = false;
-                unosKarta.TxtCena.BackColor = Color.LightCoral;
-                unosKarta.TxtCena.Focus();
-            }
-
-            return validno;
-        }
-        internal void PopuniFormuZaIzmenuKarte(Karta k)
-        {
-            try
-            {
-                unosKarta.BtnSacuvaj.Text = "Измени";
-                unosKarta.CmbVrsta.SelectedItem = k.VrstaKarte;
-                unosKarta.CmbVrsta.Enabled = false;
-                unosKarta.TxtCena.Text = k.Cena.ToString();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Грешка при попуњавању форме: " + ex.Message,
-                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-        internal void IzmeniKartu(Karta k)
-        {
-            if (!ValidacijaUnosKarte())
-            {
-                MessageBox.Show("Молимо Вас да попуните сва поља!",
-                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            try
-            {
-                k.Cena = decimal.Parse(unosKarta.TxtCena.Text);
-
-                Kontroler.Instance.IzmeniKartu(k);
-
-                MessageBox.Show("Карта је успешно измењена!",
-                    "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                unosKarta.Close();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Систем не може да измени карту: " + ex.Message,
-                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-        internal void OtvoriFormuZaIzmenuKarte()
-        {
-            try
-            {
-                if (prikaziKarta.DgvKarte.SelectedRows.Count == 0)
-                {
-                    MessageBox.Show("Морате означити карту за измену!",
-                        "Обавештење", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                Karta izabranaKarta = (Karta)prikaziKarta.DgvKarte.SelectedRows[0].DataBoundItem;
-
-                FormUnosKarta forma = new FormUnosKarta();
-                forma.Text = "Измена карте";
-                forma.IdKartaZaIzmenu = izabranaKarta.Id;
-                forma.KartaZaIzmenu = izabranaKarta;
-
-                forma.ShowDialog();
-
-                PopuniKarteGrid();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Грешка: " + ex.Message,
-                    "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-        internal void PopuniKarteGrid()
-        {
-            try
-            {
-                List<Karta>? lista = Kontroler.Instance.VratiSveKarte();
-
-                if (lista != null && lista.Count > 0)
-                {
-                    var prikaz = lista.Select(k => new
-                    {
-                        Vrsta = k.VrstaKarte.ToString() == "Standardna" ? "Стандардна" : k.VrstaKarte.ToString() == "Paket" ? "Пакет" : "VIP",
-                        Cena = k.Cena
-                    }).ToList();
-
-                    prikaziKarta.DgvKarte.DataSource = null;
-                    prikaziKarta.DgvKarte.DataSource = prikaz;
-
-                    if (prikaziKarta.DgvKarte.Columns["Id"] != null)
-                        prikaziKarta.DgvKarte.Columns["Id"].Visible = false;
-
-                    if (prikaziKarta.DgvKarte.Columns["Vrsta"] != null)
-                        prikaziKarta.DgvKarte.Columns["Vrsta"].HeaderText = "Врста";
-
-                    if (prikaziKarta.DgvKarte.Columns["Cena"] != null)
-                        prikaziKarta.DgvKarte.Columns["Cena"].HeaderText = "Цена";
-                }
-                else
-                {
-                    prikaziKarta.DgvKarte.DataSource = null;
-                    MessageBox.Show("Не постоје карте!",
-                        "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Систем не може да учита карте: " + ex.Message,
                     "Грешка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

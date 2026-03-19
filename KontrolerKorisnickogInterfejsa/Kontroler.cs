@@ -37,7 +37,6 @@ namespace KontrolerKorisnickogInterfejsa
             }
             catch (Exception ex)
             {
-
                 throw;
             }
         }
@@ -124,60 +123,6 @@ namespace KontrolerKorisnickogInterfejsa
             try
             {
                 Broker.Instance.ObrisiSalu(id);
-            }
-            catch
-            {
-                throw;
-            }
-        }
-
-        /*
-         
-            KARTA 
-
-         */
-
-        public List<Karta>? VratiSveKarte()
-        {
-            try
-            {
-                return Broker.Instance.VratiSveKarte();
-            }
-            catch
-            {
-                throw;
-            }
-        }
-
-        public void SacuvajKartu(Karta k)
-        {
-            try
-            {
-                Broker.Instance.SacuvajKartu(k);
-            }
-            catch
-            {
-                throw;
-            }
-        }
-
-        public void IzmeniKartu(Karta k)
-        {
-            try
-            {
-                Broker.Instance.IzmeniKartu(k);
-            }
-            catch
-            {
-                throw;
-            }
-        }
-
-        public void ObrisiKartu(int id)
-        {
-            try
-            {
-                Broker.Instance.ObrisiKartu(id);
             }
             catch
             {
@@ -310,6 +255,7 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
+
         public List<Prijava> VratiPrijaveZaPredavanje(int idPredavanja)
         {
             try
@@ -321,6 +267,7 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
+
         public List<Ucesnik> VratiSveUcesnikeZaPrijavu()
         {
             return Broker.Instance.VratiSveUcesnikeZaPrijavu();
@@ -364,10 +311,10 @@ namespace KontrolerKorisnickogInterfejsa
             }
             catch (Exception ex)
             {
-
                 throw;
             }
         }
+
         public void SacuvajPravnoLice(PravnoLice pl)
         {
             try
@@ -376,10 +323,10 @@ namespace KontrolerKorisnickogInterfejsa
             }
             catch (Exception ex)
             {
-
                 throw;
             }
         }
+
         public List<object>? VratiSveUcesnike()
         {
             try
@@ -388,10 +335,10 @@ namespace KontrolerKorisnickogInterfejsa
             }
             catch (Exception ex)
             {
-
                 throw;
             }
         }
+
         public void ObrisiUcesnik(int id)
         {
             try
@@ -400,10 +347,10 @@ namespace KontrolerKorisnickogInterfejsa
             }
             catch (Exception ex)
             {
-
                 throw;
             }
         }
+
         public object VratiUcesnikaPoId(int id)
         {
             try
@@ -415,6 +362,7 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
+
         public void IzmeniFizickoLice(FizickoLice fl)
         {
             try
@@ -426,6 +374,7 @@ namespace KontrolerKorisnickogInterfejsa
                 throw;
             }
         }
+
         public void IzmeniPravnoLice(PravnoLice pl)
         {
             try

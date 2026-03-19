@@ -157,20 +157,6 @@
             прикажиToolStripMenuItem1.Text = "Прикажи";
             прикажиToolStripMenuItem1.Click += прикажиToolStripMenuItem1_Click;
             // 
-            // картаToolStripMenuItem
-            // 
-            картаToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { измениToolStripMenuItem });
-            картаToolStripMenuItem.Name = "картаToolStripMenuItem";
-            картаToolStripMenuItem.Size = new Size(74, 29);
-            картаToolStripMenuItem.Text = "Карта";
-            // 
-            // измениToolStripMenuItem
-            // 
-            измениToolStripMenuItem.Name = "измениToolStripMenuItem";
-            измениToolStripMenuItem.Size = new Size(270, 34);
-            измениToolStripMenuItem.Text = "Измени";
-            измениToolStripMenuItem.Click += измениToolStripMenuItem_Click;
-            // 
             // FormPocetna
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
@@ -180,6 +166,7 @@
             MainMenuStrip = menuStrip1;
             Name = "FormPocetna";
             Text = "Конференција";
+            Load += FormPocetna_Load;
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
             ResumeLayout(false);

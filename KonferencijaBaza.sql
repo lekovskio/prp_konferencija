@@ -1,4 +1,27 @@
-﻿USE master;
+﻿-- =========================================================
+-- БАЗА ПОДАТАКА: КОНФЕРЕНЦИЈА
+-- =========================================================
+-- Предмет: Програмирање репозиторијума података
+-- Наставник: проф. др. Саша Д. Лазаревић
+-- Асистенти: Мср инж. Татјана Стојановић, асис.
+--			  Дипл. инж. Кристина Јовановић, сар
+-- Студенти: Огњен Лековски, Игор Баковић
+-- Опис: SQL скрипта за креирање базе података система
+--       за организацију конференције.
+--
+-- Скрипта садржи:
+--   • креирање шема
+--   • креирање табела
+--   • примарне и стране кључеве
+--   • ограничења (constraints)
+--   • тригере
+--   • view-ове
+--
+--  2026.
+--  Београд, Вршац, Ивањица
+-- =========================================================
+
+USE master;
 GO
 
 IF DB_ID(N'prp_konferencija') IS NOT NULL
@@ -15,7 +38,7 @@ USE prp_konferencija;
 GO
 
 -- =========================================================
--- ШЕМЕ
+-- СХЕМЕ
 -- =========================================================
 CREATE SCHEMA impl;
 GO
@@ -41,14 +64,6 @@ CREATE TABLE impl.tblSala
     ID          INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     Naziv       NVARCHAR(50) NOT NULL,
     Kapacitet   INT NOT NULL
-);
-GO
-
-CREATE TABLE impl.tblKarta
-(
-    ID      INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    Vrsta   NVARCHAR(20) NOT NULL,
-    Cena    DECIMAL(10,2) NOT NULL
 );
 GO
 
@@ -86,11 +101,12 @@ GO
 
 CREATE TABLE impl.tblPredavanje
 (
-    ID          INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    Naziv       NVARCHAR(50) NOT NULL,
-    Datum       DATE NOT NULL,
-    Vreme       TIME NOT NULL,
-    IDSala      INT NOT NULL,
+    ID              INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Naziv           NVARCHAR(50) NOT NULL,
+    Datum           DATE NOT NULL,
+    Vreme           TIME NOT NULL,
+    IDSala          INT NOT NULL,
+    UkupnoTrajanje  INT NULL,
     CONSTRAINT FK_tblPredavanje_tblSala
         FOREIGN KEY (IDSala) REFERENCES impl.tblSala(ID)
 );
@@ -112,15 +128,14 @@ CREATE TABLE impl.tblPrijava
 (
     IDUcesnik       INT NOT NULL,
     IDPredavanje    INT NOT NULL,
-    IDKarta         INT NOT NULL,
+    BrojKarte       INT IDENTITY(1,1) NOT NULL UNIQUE,
+    VrstaKarte      NVARCHAR(20) NOT NULL,
     Datum           DATETIME NOT NULL,
     CONSTRAINT PK_tblPrijava PRIMARY KEY (IDUcesnik, IDPredavanje, Datum),
     CONSTRAINT FK_tblPrijava_tblUcesnik
         FOREIGN KEY (IDUcesnik) REFERENCES impl.tblUcesnik(ID),
     CONSTRAINT FK_tblPrijava_tblPredavanje
-        FOREIGN KEY (IDPredavanje) REFERENCES impl.tblPredavanje(ID),
-    CONSTRAINT FK_tblPrijava_tblKarta
-        FOREIGN KEY (IDKarta) REFERENCES impl.tblKarta(ID)
+        FOREIGN KEY (IDPredavanje) REFERENCES impl.tblPredavanje(ID)
 );
 GO
 
@@ -172,8 +187,10 @@ CREATE TABLE impl.tblPrijavaLog
     New_IDUcesnik       INT NULL,
     Old_IDPredavanje    INT NULL,
     New_IDPredavanje    INT NULL,
-    Old_IDKarta         INT NULL,
-    New_IDKarta         INT NULL,
+    Old_BrojKarte       INT NULL,
+    New_BrojKarte       INT NULL,
+    Old_VrstaKarte      NVARCHAR(20) NULL,
+    New_VrstaKarte      NVARCHAR(20) NULL,
     Old_Datum           DATETIME NULL,
     New_Datum           DATETIME NULL,
     ChangedAt           DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
@@ -206,7 +223,7 @@ GO
 -- TRIGGER-И
 -- =========================================================
 
-CREATE OR ALTER TRIGGER impl.trgMestoProvera 
+CREATE OR ALTER TRIGGER impl.trgMestoProvera
 ON impl.tblMesto
 AFTER INSERT, UPDATE
 AS
@@ -232,8 +249,7 @@ BEGIN
     END;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
+        SELECT 1 FROM inserted
         WHERE Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
     )
     BEGIN
@@ -243,7 +259,7 @@ BEGIN
 END;
 GO
 
-CREATE TRIGGER impl.trgSalaProvera 
+CREATE TRIGGER impl.trgSalaProvera
 ON impl.tblSala
 AFTER INSERT, UPDATE
 AS
@@ -263,34 +279,12 @@ BEGIN
     END;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
+        SELECT 1 FROM inserted
         WHERE Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 ]%'
     )
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 60022, N'Назив сале сме да садржи само слова, цифре и размак.', 1;
-    END;
-END;
-GO
-
-CREATE TRIGGER impl.trgKartaProvera
-ON impl.tblKarta
-AFTER INSERT, UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    IF EXISTS (SELECT 1 FROM inserted WHERE Vrsta NOT IN (N'VIP', N'Стандардна', N'Пакет'))
-    BEGIN
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW 60005, N'Неисправна врста карте. Дозвољене су: VIP, Стандардна и Пакет.', 1;
-    END;
-
-    IF EXISTS (SELECT 1 FROM inserted WHERE Cena <= 0)
-    BEGIN
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW 60006, N'Цена карте мора бити позитивна вредност.', 1;
     END;
 END;
 GO
@@ -315,8 +309,7 @@ BEGIN
     END;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
+        SELECT 1 FROM inserted
         WHERE Adresa LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 .,/-]%'
     )
     BEGIN
@@ -325,33 +318,24 @@ BEGIN
     END;
 
     INSERT INTO impl.tblUcesnikLog
-    (
-        ActionType, Old_ID, New_ID, Old_Email, New_Email,
-        Old_Adresa, New_Adresa, Old_IDMesto, New_IDMesto
-    )
-    SELECT
-        'INS', NULL, i.ID, NULL, i.Email, NULL, i.Adresa, NULL, i.IDMesto
+        (ActionType, Old_ID, New_ID, Old_Email, New_Email,
+         Old_Adresa, New_Adresa, Old_IDMesto, New_IDMesto)
+    SELECT 'INS', NULL, i.ID, NULL, i.Email, NULL, i.Adresa, NULL, i.IDMesto
     FROM inserted i
     LEFT JOIN deleted d ON d.ID = i.ID
     WHERE d.ID IS NULL;
 
     INSERT INTO impl.tblUcesnikLog
-    (
-        ActionType, Old_ID, New_ID, Old_Email, New_Email,
-        Old_Adresa, New_Adresa, Old_IDMesto, New_IDMesto
-    )
-    SELECT
-        'UPD', d.ID, i.ID, d.Email, i.Email, d.Adresa, i.Adresa, d.IDMesto, i.IDMesto
+        (ActionType, Old_ID, New_ID, Old_Email, New_Email,
+         Old_Adresa, New_Adresa, Old_IDMesto, New_IDMesto)
+    SELECT 'UPD', d.ID, i.ID, d.Email, i.Email, d.Adresa, i.Adresa, d.IDMesto, i.IDMesto
     FROM inserted i
     INNER JOIN deleted d ON d.ID = i.ID;
 
     INSERT INTO impl.tblUcesnikLog
-    (
-        ActionType, Old_ID, New_ID, Old_Email, New_Email,
-        Old_Adresa, New_Adresa, Old_IDMesto, New_IDMesto
-    )
-    SELECT
-        'DEL', d.ID, NULL, d.Email, NULL, d.Adresa, NULL, d.IDMesto, NULL
+        (ActionType, Old_ID, New_ID, Old_Email, New_Email,
+         Old_Adresa, New_Adresa, Old_IDMesto, New_IDMesto)
+    SELECT 'DEL', d.ID, NULL, d.Email, NULL, d.Adresa, NULL, d.IDMesto, NULL
     FROM deleted d
     LEFT JOIN inserted i ON i.ID = d.ID
     WHERE i.ID IS NULL;
@@ -366,32 +350,27 @@ BEGIN
     SET NOCOUNT ON;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
-        WHERE
-            LTRIM(RTRIM(Ime)) = N''
-            OR LTRIM(RTRIM(Prezime)) = N''
+        SELECT 1 FROM inserted
+        WHERE LTRIM(RTRIM(Ime)) = N'' OR LTRIM(RTRIM(Prezime)) = N''
     )
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW 60027, N'Име и презиме не смеју бити празни.', 1;
+        THROW 60027, N'Ime i prezime ne smeju biti prazni.', 1;
     END;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
+        SELECT 1 FROM inserted
         WHERE
             Ime LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
             OR Prezime LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
     )
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW 60008, N'Име и презиме смеју да садрже само слова и размак.', 1;
+        THROW 60008, N'Ime i prezime smeju da sadrze samo slova i razmak.', 1;
     END;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
+        SELECT 1 FROM inserted
         WHERE LEN(JMBG) <> 13 OR JMBG LIKE '%[^0-9]%'
     )
     BEGIN
@@ -409,8 +388,7 @@ BEGIN
     SET NOCOUNT ON;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
+        SELECT 1 FROM inserted
         WHERE LTRIM(RTRIM(Naziv)) = N''
     )
     BEGIN
@@ -419,8 +397,7 @@ BEGIN
     END;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
+        SELECT 1 FROM inserted
         WHERE
             Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 ]%'
             OR (
@@ -430,12 +407,11 @@ BEGIN
     )
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW 60010, N'Назив правног лица сме да садржи само слова једног писма, цифре и размак.', 1;
+        THROW 60010, N'Назив правног лица сме да садржи само словаједног писма, цифре и размак.', 1;
     END;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
+        SELECT 1 FROM inserted
         WHERE LEN(PIB) <> 9 OR PIB LIKE '%[^0-9]%'
     )
     BEGIN
@@ -459,9 +435,8 @@ BEGIN
     END;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted
-        WHERE Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 .#+-]%'
+        SELECT 1 FROM inserted
+        WHERE Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 .#+-?!]%'
     )
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -469,33 +444,24 @@ BEGIN
     END;
 
     INSERT INTO impl.tblPredavanjeLog
-    (
-        ActionType, Old_ID, New_ID, Old_Naziv, New_Naziv,
-        Old_Datum, New_Datum, Old_Vreme, New_Vreme, Old_IDSala, New_IDSala
-    )
-    SELECT
-        'INS', NULL, i.ID, NULL, i.Naziv, NULL, i.Datum, NULL, i.Vreme, NULL, i.IDSala
+        (ActionType, Old_ID, New_ID, Old_Naziv, New_Naziv,
+         Old_Datum, New_Datum, Old_Vreme, New_Vreme, Old_IDSala, New_IDSala)
+    SELECT 'INS', NULL, i.ID, NULL, i.Naziv, NULL, i.Datum, NULL, i.Vreme, NULL, i.IDSala
     FROM inserted i
     LEFT JOIN deleted d ON d.ID = i.ID
     WHERE d.ID IS NULL;
 
     INSERT INTO impl.tblPredavanjeLog
-    (
-        ActionType, Old_ID, New_ID, Old_Naziv, New_Naziv,
-        Old_Datum, New_Datum, Old_Vreme, New_Vreme, Old_IDSala, New_IDSala
-    )
-    SELECT
-        'UPD', d.ID, i.ID, d.Naziv, i.Naziv, d.Datum, i.Datum, d.Vreme, i.Vreme, d.IDSala, i.IDSala
+        (ActionType, Old_ID, New_ID, Old_Naziv, New_Naziv,
+         Old_Datum, New_Datum, Old_Vreme, New_Vreme, Old_IDSala, New_IDSala)
+    SELECT 'UPD', d.ID, i.ID, d.Naziv, i.Naziv, d.Datum, i.Datum, d.Vreme, i.Vreme, d.IDSala, i.IDSala
     FROM inserted i
     INNER JOIN deleted d ON d.ID = i.ID;
 
     INSERT INTO impl.tblPredavanjeLog
-    (
-        ActionType, Old_ID, New_ID, Old_Naziv, New_Naziv,
-        Old_Datum, New_Datum, Old_Vreme, New_Vreme, Old_IDSala, New_IDSala
-    )
-    SELECT
-        'DEL', d.ID, NULL, d.Naziv, NULL, d.Datum, NULL, d.Vreme, NULL, d.IDSala, NULL
+        (ActionType, Old_ID, New_ID, Old_Naziv, New_Naziv,
+         Old_Datum, New_Datum, Old_Vreme, New_Vreme, Old_IDSala, New_IDSala)
+    SELECT 'DEL', d.ID, NULL, d.Naziv, NULL, d.Datum, NULL, d.Vreme, NULL, d.IDSala, NULL
     FROM deleted d
     LEFT JOIN inserted i ON i.ID = d.ID
     WHERE i.ID IS NULL;
@@ -536,69 +502,281 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF EXISTS (SELECT 1 FROM inserted WHERE Datum > GETDATE())
+    IF EXISTS (SELECT 1 FROM inserted WHERE VrstaKarte NOT IN (N'VIP', N'Стандардна', N'Пакет'))
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW 60016, N'Датум пријаве не може бити у будућности.', 1;
+        THROW 60005, N'Неисправна врста карте. Дозвољене су: VIP, Стандардна и Пакет.', 1;
     END;
 
     IF EXISTS (
-    SELECT 1
-    FROM inserted i
-    INNER JOIN impl.tblPredavanje p ON p.ID = i.IDPredavanje
-    WHERE i.Datum > DATEADD(SECOND, DATEDIFF(SECOND, '00:00:00', p.Vreme), CAST(p.Datum AS DATETIME))
-				)
-	BEGIN
-		IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-		THROW 60028, N'Датум пријаве не може бити након термина предавања.', 1;
-	END;
+        SELECT 1
+        FROM inserted i
+        INNER JOIN impl.tblPredavanje p ON p.ID = i.IDPredavanje
+        WHERE i.Datum > DATEADD(SECOND, DATEDIFF(SECOND, '00:00:00', p.Vreme), CAST(p.Datum AS DATETIME))
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 60028, N'Датум пријаве не може бити након термина предавања.', 1;
+    END;
 
     INSERT INTO impl.tblPrijavaLog
-    (
-        ActionType, Old_IDUcesnik, New_IDUcesnik,
-        Old_IDPredavanje, New_IDPredavanje,
-        Old_IDKarta, New_IDKarta,
-        Old_Datum, New_Datum
-    )
-    SELECT
-        'INS', NULL, i.IDUcesnik, NULL, i.IDPredavanje, NULL, i.IDKarta, NULL, i.Datum
+        (ActionType, Old_IDUcesnik, New_IDUcesnik, Old_IDPredavanje, New_IDPredavanje,
+         Old_BrojKarte, New_BrojKarte, Old_VrstaKarte, New_VrstaKarte, Old_Datum, New_Datum)
+    SELECT 'INS', NULL, i.IDUcesnik, NULL, i.IDPredavanje,
+           NULL, i.BrojKarte, NULL, i.VrstaKarte, NULL, i.Datum
     FROM inserted i
     LEFT JOIN deleted d
-        ON d.IDUcesnik = i.IDUcesnik
-       AND d.IDPredavanje = i.IDPredavanje
-       AND d.Datum = i.Datum
+        ON d.IDUcesnik = i.IDUcesnik AND d.IDPredavanje = i.IDPredavanje AND d.Datum = i.Datum
     WHERE d.IDUcesnik IS NULL;
 
     INSERT INTO impl.tblPrijavaLog
-    (
-        ActionType, Old_IDUcesnik, New_IDUcesnik,
-        Old_IDPredavanje, New_IDPredavanje,
-        Old_IDKarta, New_IDKarta,
-        Old_Datum, New_Datum
-    )
-    SELECT
-        'UPD', d.IDUcesnik, i.IDUcesnik, d.IDPredavanje, i.IDPredavanje, d.IDKarta, i.IDKarta, d.Datum, i.Datum
+        (ActionType, Old_IDUcesnik, New_IDUcesnik, Old_IDPredavanje, New_IDPredavanje,
+         Old_BrojKarte, New_BrojKarte, Old_VrstaKarte, New_VrstaKarte, Old_Datum, New_Datum)
+    SELECT 'UPD', d.IDUcesnik, i.IDUcesnik, d.IDPredavanje, i.IDPredavanje,
+           d.BrojKarte, i.BrojKarte, d.VrstaKarte, i.VrstaKarte, d.Datum, i.Datum
     FROM inserted i
     INNER JOIN deleted d
-        ON d.IDUcesnik = i.IDUcesnik
-       AND d.IDPredavanje = i.IDPredavanje
-       AND d.Datum = i.Datum;
+        ON d.IDUcesnik = i.IDUcesnik AND d.IDPredavanje = i.IDPredavanje AND d.Datum = i.Datum;
 
     INSERT INTO impl.tblPrijavaLog
-    (
-        ActionType, Old_IDUcesnik, New_IDUcesnik,
-        Old_IDPredavanje, New_IDPredavanje,
-        Old_IDKarta, New_IDKarta,
-        Old_Datum, New_Datum
-    )
-    SELECT
-        'DEL', d.IDUcesnik, NULL, d.IDPredavanje, NULL, d.IDKarta, NULL, d.Datum, NULL
+        (ActionType, Old_IDUcesnik, New_IDUcesnik, Old_IDPredavanje, New_IDPredavanje,
+         Old_BrojKarte, New_BrojKarte, Old_VrstaKarte, New_VrstaKarte, Old_Datum, New_Datum)
+    SELECT 'DEL', d.IDUcesnik, NULL, d.IDPredavanje, NULL,
+           d.BrojKarte, NULL, d.VrstaKarte, NULL, d.Datum, NULL
     FROM deleted d
     LEFT JOIN inserted i
-        ON i.IDUcesnik = d.IDUcesnik
-       AND i.IDPredavanje = d.IDPredavanje
-       AND i.Datum = d.Datum
+        ON i.IDUcesnik = d.IDUcesnik AND i.IDPredavanje = d.IDPredavanje AND i.Datum = d.Datum
     WHERE i.IDUcesnik IS NULL;
+END;
+GO
+
+-- =========================================================
+-- IMPL ПОМОЋНЕ ПРОЦЕДУРЕ
+-- =========================================================
+
+-- -----------------------------------------------------
+-- LogError уписује грешку у лог табелу.
+-- Позива се из CATCH блокова свих spec процедура.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprLogError
+    @ProcedureName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
+    VALUES (ERROR_NUMBER(), ERROR_MESSAGE(), @ProcedureName);
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckMestoExists провера да ли место постоји.
+-- Позива се из spec.uprUpdateMesto и
+-- impl.uprCheckMestoConstraints.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckMestoExists
+    @ID         INT,
+    @CallerName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM impl.tblMesto WHERE ID = @ID)
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60102, N'Место са прослеђеним идентификатором не постоји.', 1;
+    END;
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckMestoConstraints провера структурног
+-- интегритета при брисању места.
+-- Позива се из spec.uprDeleteMesto.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckMestoConstraints
+    @ID         INT,
+    @CallerName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC impl.uprCheckMestoExists @ID, @CallerName;
+
+    IF EXISTS (SELECT 1 FROM impl.tblUcesnik WHERE IDMesto = @ID)
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60119, N'Постоје учесници који су везани за ово место. Прво обришите учеснике.', 1;
+    END;
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckSalaExists провера да ли сала постоји.
+-- Позива се из spec.uprUpdateSala и
+-- impl.uprCheckSalaConstraints.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckSalaExists
+    @ID         INT,
+    @CallerName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM impl.tblSala WHERE ID = @ID)
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60104, N'Сала са прослеђеним идентификатором не постоји.', 1;
+    END;
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckSalaConstraints провера структурног
+-- интегритета при брисању сале.
+-- Позива се из spec.uprDeleteSala.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckSalaConstraints
+    @ID         INT,
+    @CallerName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC impl.uprCheckSalaExists @ID, @CallerName;
+
+    IF EXISTS (SELECT 1 FROM impl.tblPredavanje WHERE IDSala = @ID)
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60120, N'У наведеној сали су већ заказана предавања. Није дозвољено брисање сале.', 1;
+    END;
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckUcesnikExists провера да ли учесник постоји.
+-- Позива се из spec.uprUpdateFizickoLice,
+-- spec.uprUpdatePravnoLice и
+-- impl.uprCheckUcesnikConstraints.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckUcesnikExists
+    @ID         INT,
+    @CallerName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM impl.tblUcesnik WHERE ID = @ID)
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60113, N'Учесник са прослеђеним идентификатором не постоји.', 1;
+    END;
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckUcesnikConstraints провера структурног
+-- интегритета при брисању учесника.
+-- Позива се из spec.uprDeleteUcesnik.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckUcesnikConstraints
+    @ID         INT,
+    @CallerName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC impl.uprCheckUcesnikExists @ID, @CallerName;
+
+    IF EXISTS (SELECT 1 FROM impl.tblPrijava WHERE IDUcesnik = @ID)
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60121, N'Наведени учесник има активне пријаве за предавања. Није дозвољено брисање.', 1;
+    END;
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckPredavanjeExists провера да ли предавање постоји.
+-- Позива се из spec.uprUpdatePredavanje и
+-- impl.uprCheckPredavanjeConstraints.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckPredavanjeExists
+    @ID         INT,
+    @CallerName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM impl.tblPredavanje WHERE ID = @ID)
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60115, N'Предавање са прослеђеним идентификатором не постоји.', 1;
+    END;
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckPredavanjeConstraints провера структурног
+-- интегритета при брисању предавања.
+-- Позива се из spec.uprDeletePredavanje.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckPredavanjeConstraints
+    @ID         INT,
+    @CallerName NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC impl.uprCheckPredavanjeExists @ID, @CallerName;
+
+    IF EXISTS (SELECT 1 FROM impl.tblPrijava WHERE IDPredavanje = @ID)
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60123, N'За ово предавање већ постоје пријављени учесници. Брисање је онемогућено.', 1;
+    END;
+
+    IF EXISTS (SELECT 1 FROM impl.tblStavkaAgende WHERE IDPredavanje = @ID)
+        RAISERROR(N'Брисањем предавања аутоматски ће бити обрисане и све ставке његове агенде.', 10, 1);
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckStavkaAgendeExists провера да ли ставка постоји.
+-- Позива се из spec.uprUpdateStavkaAgende и
+-- spec.uprDeleteStavkaAgende.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckStavkaAgendeExists
+    @IDPredavanje   INT,
+    @Rb             INT,
+    @CallerName     NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (
+        SELECT 1 FROM impl.tblStavkaAgende
+        WHERE IDPredavanje = @IDPredavanje AND Rb = @Rb
+    )
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60117, N'Ставка агенде са прослеђеним кључем не постоји.', 1;
+    END;
+END;
+GO
+
+-- -----------------------------------------------------
+-- CheckPrijavaExists провера да ли пријава постоји.
+-- Позива се из spec.uprDeletePrijava.
+-- -----------------------------------------------------
+CREATE PROCEDURE impl.uprCheckPrijavaExists
+    @IDUcesnik      INT,
+    @IDPredavanje   INT,
+    @Datum          DATETIME,
+    @CallerName     NVARCHAR(128)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (
+        SELECT 1 FROM impl.tblPrijava
+        WHERE IDUcesnik = @IDUcesnik
+          AND IDPredavanje = @IDPredavanje
+          AND Datum = @Datum
+    )
+    BEGIN
+        EXEC impl.uprLogError @CallerName;
+        THROW 60118, N'Пријава са прослеђеним кључем не постоји.', 1;
+    END;
 END;
 GO
 
@@ -608,50 +786,28 @@ GO
 
 CREATE VIEW impl.vwMesto
 AS
-SELECT
-    m.ID,
-    m.PTT,
-    m.Naziv
+SELECT m.ID, m.PTT, m.Naziv
 FROM impl.tblMesto m;
 GO
 
 CREATE VIEW impl.vwSala
 AS
-SELECT
-    s.ID,
-    s.Naziv,
-    s.Kapacitet
+SELECT s.ID, s.Naziv, s.Kapacitet
 FROM impl.tblSala s;
-GO
-
-CREATE VIEW impl.vwKarta
-AS
-SELECT
-    k.ID,
-    k.Vrsta,
-    k.Cena
-FROM impl.tblKarta k;
 GO
 
 CREATE VIEW impl.vwUcesnik
 AS
 SELECT
-    u.ID,
-    u.Email,
-    u.Adresa,
-    u.IDMesto,
-    m.PTT,
-    m.Naziv AS NazivMesta,
+    u.ID, u.Email, u.Adresa, u.IDMesto,
+    m.PTT, m.Naziv AS NazivMesta,
     CASE
         WHEN fl.IDUcesnik IS NOT NULL THEN N'Физичко лице'
         WHEN pl.IDUcesnik IS NOT NULL THEN N'Правно лице'
         ELSE N'Непознато'
     END AS TipUcesnika,
-    fl.Ime,
-    fl.Prezime,
-    fl.JMBG,
-    pl.Naziv AS NazivPravnogLica,
-    pl.PIB
+    fl.Ime, fl.Prezime, fl.JMBG,
+    pl.Naziv AS NazivPravnogLica, pl.PIB
 FROM impl.tblUcesnik u
 INNER JOIN impl.tblMesto m ON m.ID = u.IDMesto
 LEFT JOIN impl.tblFizickoLice fl ON fl.IDUcesnik = u.ID
@@ -661,13 +817,8 @@ GO
 CREATE VIEW impl.vwPredavanje
 AS
 SELECT
-    p.ID,
-    p.Naziv,
-    p.Datum,
-    p.Vreme,
-    p.IDSala,
-    s.Naziv AS NazivSale,
-    s.Kapacitet
+    p.ID, p.Naziv, p.Datum, p.Vreme, p.IDSala, p.UkupnoTrajanje,
+    s.Naziv AS NazivSale, s.Kapacitet
 FROM impl.tblPredavanje p
 INNER JOIN impl.tblSala s ON s.ID = p.IDSala;
 GO
@@ -675,10 +826,7 @@ GO
 CREATE VIEW impl.vwStavkaAgende
 AS
 SELECT
-    sa.IDPredavanje,
-    sa.Rb,
-    sa.Vrsta,
-    sa.Trajanje,
+    sa.IDPredavanje, sa.Rb, sa.Vrsta, sa.Trajanje,
     p.Naziv AS NazivPredavanja
 FROM impl.tblStavkaAgende sa
 INNER JOIN impl.tblPredavanje p ON p.ID = sa.IDPredavanje;
@@ -687,26 +835,18 @@ GO
 CREATE VIEW impl.vwPrijava
 AS
 SELECT
-    pr.IDUcesnik,
-    pr.IDPredavanje,
-    pr.IDKarta,
-    pr.Datum,
+    pr.IDUcesnik, pr.IDPredavanje, pr.BrojKarte, pr.VrstaKarte, pr.Datum,
     u.Email,
     COALESCE(fl.Ime + N' ' + fl.Prezime, pl.Naziv) AS UcesnikNaziv,
     p.Naziv AS NazivPredavanja,
     p.Datum AS DatumPredavanja,
-    p.Vreme AS VremePredavanja,
-    k.Vrsta AS VrstaKarte,
-    k.Cena
+    p.Vreme AS VremePredavanja
 FROM impl.tblPrijava pr
 INNER JOIN impl.tblUcesnik u ON u.ID = pr.IDUcesnik
 LEFT JOIN impl.tblFizickoLice fl ON fl.IDUcesnik = u.ID
 LEFT JOIN impl.tblPravnoLice pl ON pl.IDUcesnik = u.ID
-INNER JOIN impl.tblPredavanje p ON p.ID = pr.IDPredavanje
-INNER JOIN impl.tblKarta k ON k.ID = pr.IDKarta;
+INNER JOIN impl.tblPredavanje p ON p.ID = pr.IDPredavanje;
 GO
-
-
 
 -- =========================================================
 -- SPEC VIEW-ОВИ
@@ -715,31 +855,15 @@ GO
 CREATE VIEW spec.vw_MESTO
 WITH ENCRYPTION
 AS
-SELECT
-    [ID]        = v.ID,
-    [PTT]       = v.PTT,
-    [Naziv]     = v.Naziv
+SELECT [ID] = v.ID, [PTT] = v.PTT, [Naziv] = v.Naziv
 FROM impl.vwMesto v;
 GO
 
 CREATE VIEW spec.vw_SALA
 WITH ENCRYPTION
 AS
-SELECT
-    [ID]            = v.ID,
-    [Naziv]         = v.Naziv,
-    [Kapacitet]     = v.Kapacitet
+SELECT [ID] = v.ID, [Naziv] = v.Naziv, [Kapacitet] = v.Kapacitet
 FROM impl.vwSala v;
-GO
-
-CREATE VIEW spec.vw_KARTA
-WITH ENCRYPTION
-AS
-SELECT
-    [ID]        = v.ID,
-    [Vrsta]     = v.Vrsta,
-    [Cena]      = v.Cena
-FROM impl.vwKarta v;
 GO
 
 CREATE VIEW spec.vw_UCESNIK
@@ -771,7 +895,8 @@ SELECT
     [Време]             = v.Vreme,
     [ID сале]           = v.IDSala,
     [Сала]              = v.NazivSale,
-    [Капацитет сале]    = v.Kapacitet
+    [Капацитет сале]    = v.Kapacitet,
+    [Укупно трајање]    = v.UkupnoTrajanje
 FROM impl.vwPredavanje v;
 GO
 
@@ -779,11 +904,11 @@ CREATE VIEW spec.vw_STAVKA_AGENDE
 WITH ENCRYPTION
 AS
 SELECT
-    [ID предавања]      = v.IDPredavanje,
-    [Редни број]        = v.Rb,
-    [Врста]             = v.Vrsta,
-    [Трајање]           = v.Trajanje,
-    [Предавање]         = v.NazivPredavanja
+    [ID предавања]  = v.IDPredavanje,
+    [Редни број]    = v.Rb,
+    [Врста]         = v.Vrsta,
+    [Трајање]       = v.Trajanje,
+    [Предавање]     = v.NazivPredavanja
 FROM impl.vwStavkaAgende v;
 GO
 
@@ -798,9 +923,8 @@ SELECT
     [Предавање]         = v.NazivPredavanja,
     [Датум предавања]   = v.DatumPredavanja,
     [Време предавања]   = v.VremePredavanja,
-    [ID карте]          = v.IDKarta,
+    [Број карте]        = v.BrojKarte,
     [Врста карте]       = v.VrstaKarte,
-    [Цена карте]        = v.Cena,
     [Датум пријаве]     = v.Datum
 FROM impl.vwPrijava v;
 GO
@@ -809,265 +933,313 @@ GO
 -- API VIEW-ОВИ
 -- =========================================================
 
-CREATE VIEW api_konferencija.MESTO
-WITH ENCRYPTION
-AS
-SELECT * FROM spec.vw_MESTO;
+CREATE VIEW api_konferencija.MESTO WITH ENCRYPTION AS SELECT * FROM spec.vw_MESTO;
 GO
-
-CREATE VIEW api_konferencija.SALA
-WITH ENCRYPTION
-AS
-SELECT * FROM spec.vw_SALA;
+CREATE VIEW api_konferencija.SALA WITH ENCRYPTION AS SELECT * FROM spec.vw_SALA;
 GO
-
-CREATE VIEW api_konferencija.KARTA
-WITH ENCRYPTION
-AS
-SELECT * FROM spec.vw_KARTA;
+CREATE VIEW api_konferencija.UCESNIK WITH ENCRYPTION AS SELECT * FROM spec.vw_UCESNIK;
 GO
-
-CREATE VIEW api_konferencija.UCESNIK
-WITH ENCRYPTION
-AS
-SELECT * FROM spec.vw_UCESNIK;
+CREATE VIEW api_konferencija.PREDAVANJE WITH ENCRYPTION AS SELECT * FROM spec.vw_PREDAVANJE;
 GO
-
-CREATE VIEW api_konferencija.PREDAVANJE
-WITH ENCRYPTION
-AS
-SELECT * FROM spec.vw_PREDAVANJE;
+CREATE VIEW api_konferencija.STAVKA_AGENDE WITH ENCRYPTION AS SELECT * FROM spec.vw_STAVKA_AGENDE;
 GO
-
-CREATE VIEW api_konferencija.STAVKA_AGENDE
-WITH ENCRYPTION
-AS
-SELECT * FROM spec.vw_STAVKA_AGENDE;
-GO
-
-CREATE VIEW api_konferencija.PRIJAVA
-WITH ENCRYPTION
-AS
-SELECT * FROM spec.vw_PRIJAVA;
+CREATE VIEW api_konferencija.PRIJAVA WITH ENCRYPTION AS SELECT * FROM spec.vw_PRIJAVA;
 GO
 
 -- =========================================================
--- SPEC PROCEDURE
+-- SPEC VALIDATE ПРОЦЕДУРЕ
 -- =========================================================
 
+CREATE PROCEDURE spec.upr_ValidateMesto
+    @PTT INT, @Naziv NVARCHAR(30)
+WITH ENCRYPTION
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @PTT IS NULL OR @PTT < 10000 OR @PTT > 99999
+        THROW 60029, N'ПТТ број мора имати 5 цифара.', 1;
+    IF @Naziv IS NULL OR LTRIM(RTRIM(@Naziv)) = N''
+        THROW 60002, N'Назив места не сме бити празан.', 1;
+    IF @Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
+        THROW 60021, N'Назив места сме да садржи само слова и размак.', 1;
+END;
+GO
+
+CREATE PROCEDURE spec.upr_ValidateSala
+    @Naziv NVARCHAR(50), @Kapacitet INT
+WITH ENCRYPTION
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Naziv IS NULL OR LTRIM(RTRIM(@Naziv)) = N''
+        THROW 60004, N'Назив сале не сме бити празан.', 1;
+    IF @Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 ]%'
+        THROW 60022, N'Назив сале сме да садржи само слова, цифре и размак.', 1;
+    IF @Kapacitet IS NULL OR @Kapacitet <= 0
+        THROW 60003, N'Капацитет сале мора бити већи од нуле.', 1;
+END;
+GO
+
+-- при ажурирању ЈМБГ се не мења зато се прослеђује NULL и провера ЈМБГ-а се прескаче
+CREATE PROCEDURE spec.upr_ValidateFizickoLice
+    @Email      NVARCHAR(255),
+    @Adresa     NVARCHAR(100),
+    @Ime        NVARCHAR(20),
+    @Prezime    NVARCHAR(20),
+    @JMBG       VARCHAR(13) = NULL
+WITH ENCRYPTION
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Email IS NULL OR @Email NOT LIKE '%_@__%.__%'
+        THROW 60007, N'Неисправан формат имејл адресе.', 1;
+    IF @Adresa IS NULL OR LTRIM(RTRIM(@Adresa)) = N''
+        THROW 60023, N'Адреса не сме бити празна.', 1;
+    IF @Adresa LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 .,/-]%'
+        THROW 60024, N'Адреса садржи недозвољене знакове.', 1;
+    IF @Ime IS NULL OR LTRIM(RTRIM(@Ime)) = N''
+        OR @Prezime IS NULL OR LTRIM(RTRIM(@Prezime)) = N''
+        THROW 60027, N'Ime i prezime ne smeju biti prazni.', 1;
+    IF @Ime LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
+        OR @Prezime LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ ]%'
+        THROW 60008, N'Ime i prezime smeju da sadrze samo slova i razmak.', 1;
+    IF @JMBG IS NOT NULL
+    BEGIN
+        IF LEN(@JMBG) <> 13 OR @JMBG LIKE '%[^0-9]%'
+            THROW 60009, N'ЈМБГ мора имати тачно 13 цифара.', 1;
+    END;
+END;
+GO
+
+-- при ажурирању ПИБ се не мења зато се прослеђује се NULL и провера ПИБ се прескаче.
+CREATE PROCEDURE spec.upr_ValidatePravnoLice
+    @Email  NVARCHAR(255),
+    @Adresa NVARCHAR(100),
+    @Naziv  NVARCHAR(35),
+    @PIB    VARCHAR(9) = NULL
+WITH ENCRYPTION
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Email IS NULL OR @Email NOT LIKE '%_@__%.__%'
+        THROW 60007, N'Неисправан формат имејл адресе.', 1;
+    IF @Adresa IS NULL OR LTRIM(RTRIM(@Adresa)) = N''
+        THROW 60023, N'Адреса не сме бити празна.', 1;
+    IF @Adresa LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 .,/-]%'
+        THROW 60024, N'Адреса садржи недозвољене знакове.', 1;
+    IF @Naziv IS NULL OR LTRIM(RTRIM(@Naziv)) = N''
+        THROW 60026, N'Назив правног лица не сме бити празан.', 1;
+    IF @Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџ0-9 ]%'
+        OR (
+            @Naziv LIKE N'%[A-Za-zŠšĐđČčĆćŽž]%'
+            AND @Naziv LIKE N'%[А-Яа-яЂђЈјЉљЊњЋћЏџ]%'
+        )
+        THROW 60010, N'Назив правног лица сме да садржи само словаједног писма, цифре и размак.', 1;
+    IF @PIB IS NOT NULL
+    BEGIN
+        IF LEN(@PIB) <> 9 OR @PIB LIKE '%[^0-9]%'
+            THROW 60011, N'ПИБ мора имати тачно 9 цифара.', 1;
+    END;
+END;
+GO
+
+CREATE PROCEDURE spec.upr_ValidatePredavanje
+    @Naziv NVARCHAR(50), @IDSala INT
+WITH ENCRYPTION
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Naziv IS NULL OR LTRIM(RTRIM(@Naziv)) = N''
+        THROW 60012, N'Назив предавања не сме бити празан.', 1;
+    IF @Naziv LIKE N'%[^A-Za-zŠšĐđČčĆćŽžА-Яа-яЂђЈјЉљЊњЋћЏџШш0-9 .#+-?!]%'
+        THROW 60025, N'Назив предавања садржи недозвољене знакове.', 1;
+    IF NOT EXISTS (SELECT 1 FROM impl.tblSala WHERE ID = @IDSala)
+        THROW 60122, N'Не постоји наведена сала у бази. Није могуће регистровати предавање.', 1;
+END;
+GO
+
+CREATE PROCEDURE spec.upr_ValidateStavkaAgende
+    @IDPredavanje INT, @Rb INT, @Vrsta NVARCHAR(20), @Trajanje INT
+WITH ENCRYPTION
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM impl.tblPredavanje WHERE ID = @IDPredavanje)
+        THROW 60122, N'Не постоји наведено предавање. Није могуће убацити ставку агенде.', 1;
+    IF @Rb IS NULL OR @Rb <= 0
+        THROW 60015, N'Редни број ставке агенде мора бити позитиван.', 1;
+    IF @Vrsta NOT IN (N'Увод', N'Предавање', N'Пауза', N'Закључак', N'Дискусија')
+        THROW 60013, N'Неисправна врста ставке агенде.', 1;
+    IF @Trajanje IS NULL OR @Trajanje <= 0
+        THROW 60014, N'Трајање ставке агенде мора бити веће од нуле.', 1;
+END;
+GO
+
+CREATE PROCEDURE spec.upr_ValidatePrijava
+    @IDUcesnik INT, @IDPredavanje INT, @VrstaKarte NVARCHAR(20)
+WITH ENCRYPTION
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM impl.tblUcesnik WHERE ID = @IDUcesnik)
+        THROW 60124, N'Не постоји наведени учесник. Није могуће креирати пријаву.', 1;
+    IF NOT EXISTS (SELECT 1 FROM impl.tblPredavanje WHERE ID = @IDPredavanje)
+        THROW 60125, N'Не постоји наведено предавање. Није могуће креирати пријаву.', 1;
+    IF @VrstaKarte NOT IN (N'VIP', N'Стандардна', N'Пакет')
+        THROW 60005, N'Неисправна врста карте. Дозвољене су: VIP, Стандардна и Пакет.', 1;
+END;
+GO
+
+-- =========================================================
+-- SPEC RECALCULATE ПРОЦЕДУРА
+-- =========================================================
+
+-- Ажурира UkupnoTrajanje у tblPredavanje.
+-- Позива се из Insert, Update и Delete ставке агенде.
+CREATE PROCEDURE spec.upr_RecalculateUkupnoTrajanje
+    @IDPredavanje INT
+WITH ENCRYPTION
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE impl.tblPredavanje
+    SET UkupnoTrajanje = (
+        SELECT SUM(Trajanje)
+        FROM impl.tblStavkaAgende
+        WHERE IDPredavanje = @IDPredavanje
+    )
+    WHERE ID = @IDPredavanje;
+END;
+GO
+
+-- =========================================================
+-- SPEC ГЛАВНЕ ПРОЦЕДУРЕ
+-- =========================================================
+
+-- -----------------------------------------------------
+-- МЕСТО
+-- -----------------------------------------------------
 CREATE PROCEDURE spec.uprInsertMesto
-    @PTT INT,
-    @Naziv NVARCHAR(30)
+    @PTT INT, @Naziv NVARCHAR(30)
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        INSERT INTO impl.tblMesto(PTT, Naziv)
-        VALUES (@PTT, @Naziv);
+        EXEC spec.upr_ValidateMesto @PTT, @Naziv;
+        INSERT INTO impl.tblMesto(PTT, Naziv) VALUES (@PTT, @Naziv);
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprInsertMesto');
+        EXEC impl.uprLogError N'spec.uprInsertMesto';
         THROW;
     END CATCH
 END;
 GO
 
 CREATE PROCEDURE spec.uprUpdateMesto
-    @ID INT,
-    @PTT INT,
-    @Naziv NVARCHAR(30)
+    @ID INT, @PTT INT, @Naziv NVARCHAR(30)
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        UPDATE impl.tblMesto
-        SET PTT = @PTT,
-            Naziv = @Naziv
-        WHERE ID = @ID;
-
-        IF @@ROWCOUNT = 0
-            THROW 60101, N'Место са прослеђеним идентификатором не постоји.', 1;
+        EXEC spec.upr_ValidateMesto @PTT, @Naziv;
+        EXEC impl.uprCheckMestoExists @ID, N'spec.uprUpdateMesto';
+        UPDATE impl.tblMesto SET PTT = @PTT, Naziv = @Naziv WHERE ID = @ID;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprUpdateMesto');
+        EXEC impl.uprLogError N'spec.uprUpdateMesto';
         THROW;
     END CATCH
 END;
 GO
 
-CREATE OR ALTER PROCEDURE spec.uprDeleteMesto
+CREATE PROCEDURE spec.uprDeleteMesto
     @ID INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM impl.tblUcesnik WHERE IDMesto = @ID)
-            THROW 60119, N'Постоје учесници који су везани за ово место. Прво обришите учеснике.', 1;
-
-        DELETE FROM impl.tblMesto
-        WHERE ID = @ID;
-
-        IF @@ROWCOUNT = 0
-            THROW 60102, N'Место са прослеђеним идентификатором не постоји.', 1;
+        EXEC impl.uprCheckMestoConstraints @ID, N'spec.uprDeleteMesto';
+        DELETE FROM impl.tblMesto WHERE ID = @ID;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprDeleteMesto');
+        EXEC impl.uprLogError N'spec.uprDeleteMesto';
         THROW;
     END CATCH
 END;
 GO
 
+-- -----------------------------------------------------
+-- САЛА
+-- -----------------------------------------------------
 CREATE PROCEDURE spec.uprInsertSala
-    @Naziv NVARCHAR(50),
-    @Kapacitet INT
+    @Naziv NVARCHAR(50), @Kapacitet INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        INSERT INTO impl.tblSala(Naziv, Kapacitet)
-        VALUES (@Naziv, @Kapacitet);
+        EXEC spec.upr_ValidateSala @Naziv, @Kapacitet;
+        INSERT INTO impl.tblSala(Naziv, Kapacitet) VALUES (@Naziv, @Kapacitet);
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprInsertSala');
+        EXEC impl.uprLogError N'spec.uprInsertSala';
         THROW;
     END CATCH
 END;
 GO
 
 CREATE PROCEDURE spec.uprUpdateSala
-    @ID INT,
-    @Naziv NVARCHAR(50),
-    @Kapacitet INT
+    @ID INT, @Naziv NVARCHAR(50), @Kapacitet INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        UPDATE impl.tblSala
-        SET Naziv = @Naziv,
-            Kapacitet = @Kapacitet
-        WHERE ID = @ID;
-
-        IF @@ROWCOUNT = 0
-            THROW 60103, N'Сала са прослеђеним идентификатором не постоји.', 1;
+        EXEC spec.upr_ValidateSala @Naziv, @Kapacitet;
+        EXEC impl.uprCheckSalaExists @ID, N'spec.uprUpdateSala';
+        UPDATE impl.tblSala SET Naziv = @Naziv, Kapacitet = @Kapacitet WHERE ID = @ID;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprUpdateSala');
+        EXEC impl.uprLogError N'spec.uprUpdateSala';
         THROW;
     END CATCH
 END;
 GO
 
-CREATE OR ALTER PROCEDURE spec.uprDeleteSala
+CREATE PROCEDURE spec.uprDeleteSala
     @ID INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM impl.tblPredavanje WHERE IDSala = @ID)
-            THROW 60120, N'У наведеној сали су већ заказана предавања. Није дозвољено брисање сале.', 1;
-
-        DELETE FROM impl.tblSala
-        WHERE ID = @ID;
-
-        IF @@ROWCOUNT = 0
-            THROW 60104, N'Сала са прослеђеним идентификатором не постоји.', 1;
+        EXEC impl.uprCheckSalaConstraints @ID, N'spec.uprDeleteSala';
+        DELETE FROM impl.tblSala WHERE ID = @ID;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprDeleteSala');
+        EXEC impl.uprLogError N'spec.uprDeleteSala';
         THROW;
     END CATCH
 END;
 GO
 
-CREATE PROCEDURE spec.uprInsertKarta
-    @Vrsta NVARCHAR(20),
-    @Cena DECIMAL(10,2)
-WITH ENCRYPTION
-AS
-BEGIN
-    SET NOCOUNT ON;
-    BEGIN TRY
-        INSERT INTO impl.tblKarta(Vrsta, Cena)
-        VALUES (@Vrsta, @Cena);
-    END TRY
-    BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprInsertKarta');
-        THROW;
-    END CATCH
-END;
-GO
-
-CREATE PROCEDURE spec.uprUpdateKarta
-    @ID INT,
-    @Vrsta NVARCHAR(20),
-    @Cena DECIMAL(10,2)
-WITH ENCRYPTION
-AS
-BEGIN
-    SET NOCOUNT ON;
-    BEGIN TRY
-        UPDATE impl.tblKarta
-        SET Vrsta = @Vrsta,
-            Cena = @Cena
-        WHERE ID = @ID;
-
-        IF @@ROWCOUNT = 0
-            THROW 60105, N'Карта са прослеђеним идентификатором не постоји.', 1;
-    END TRY
-    BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprUpdateKarta');
-        THROW;
-    END CATCH
-END;
-GO
-
-CREATE PROCEDURE spec.uprDeleteKarta
-    @ID INT
-WITH ENCRYPTION
-AS
-BEGIN
-    SET NOCOUNT ON;
-    BEGIN TRY
-        DELETE FROM impl.tblKarta WHERE ID = @ID;
-
-        IF @@ROWCOUNT = 0
-            THROW 60106, N'Карта са прослеђеним идентификатором не постоји.', 1;
-    END TRY
-    BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprDeleteKarta');
-        THROW;
-    END CATCH
-END;
-GO
-
+-- -----------------------------------------------------
+-- ФИЗИЧКО ЛИЦЕ
+-- -----------------------------------------------------
 CREATE PROCEDURE spec.uprInsertFizickoLice
-    @Email NVARCHAR(255),
-    @Adresa NVARCHAR(100),
-    @IDMesto INT,
-    @Ime NVARCHAR(20),
-    @Prezime NVARCHAR(20),
-    @JMBG VARCHAR(13)
+    @Email NVARCHAR(255), @Adresa NVARCHAR(100), @IDMesto INT,
+    @Ime NVARCHAR(20), @Prezime NVARCHAR(20), @JMBG VARCHAR(13)
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
         BEGIN TRANSACTION;
+
+        EXEC spec.upr_ValidateFizickoLice @Email, @Adresa, @Ime, @Prezime, @JMBG;
 
         IF EXISTS (SELECT 1 FROM impl.tblFizickoLice WHERE JMBG = @JMBG)
             THROW 60107, N'Физичко лице са тим ЈМБГ већ постоји.', 1;
@@ -1084,20 +1256,15 @@ BEGIN
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprInsertFizickoLice');
+        EXEC impl.uprLogError N'spec.uprInsertFizickoLice';
         THROW;
     END CATCH
 END;
 GO
 
 CREATE PROCEDURE spec.uprUpdateFizickoLice
-    @IDUcesnik INT,
-    @Email NVARCHAR(255),
-    @Adresa NVARCHAR(100),
-    @IDMesto INT,
-    @Ime NVARCHAR(20),
-    @Prezime NVARCHAR(20)
+    @IDUcesnik INT, @Email NVARCHAR(255), @Adresa NVARCHAR(100),
+    @IDMesto INT, @Ime NVARCHAR(20), @Prezime NVARCHAR(20)
 WITH ENCRYPTION
 AS
 BEGIN
@@ -1105,46 +1272,42 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
+        -- ЈМБГ се не мења при ажурирању, прослеђујемо NULL
+        EXEC spec.upr_ValidateFizickoLice @Email, @Adresa, @Ime, @Prezime, NULL;
+        EXEC impl.uprCheckUcesnikExists @IDUcesnik, N'spec.uprUpdateFizickoLice';
+
         UPDATE impl.tblUcesnik
-        SET Email = @Email,
-            Adresa = @Adresa,
-            IDMesto = @IDMesto
+        SET Email = @Email, Adresa = @Adresa, IDMesto = @IDMesto
         WHERE ID = @IDUcesnik;
 
-        IF @@ROWCOUNT = 0
-            THROW 60108, N'Учесник са прослеђеним идентификатором не постоји.', 1;
-
         UPDATE impl.tblFizickoLice
-        SET Ime = @Ime,
-            Prezime = @Prezime
+        SET Ime = @Ime, Prezime = @Prezime
         WHERE IDUcesnik = @IDUcesnik;
-
-        IF @@ROWCOUNT = 0
-            THROW 60109, N'Физичко лице са прослеђеним идентификатором не постоји.', 1;
 
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprUpdateFizickoLice');
+        EXEC impl.uprLogError N'spec.uprUpdateFizickoLice';
         THROW;
     END CATCH
 END;
 GO
 
+-- -----------------------------------------------------
+-- ПРАВНО ЛИЦЕ
+-- -----------------------------------------------------
 CREATE PROCEDURE spec.uprInsertPravnoLice
-    @Email NVARCHAR(255),
-    @Adresa NVARCHAR(100),
-    @IDMesto INT,
-    @Naziv NVARCHAR(35),
-    @PIB VARCHAR(9)
+    @Email NVARCHAR(255), @Adresa NVARCHAR(100), @IDMesto INT,
+    @Naziv NVARCHAR(35), @PIB VARCHAR(9)
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
         BEGIN TRANSACTION;
+
+        EXEC spec.upr_ValidatePravnoLice @Email, @Adresa, @Naziv, @PIB;
 
         IF EXISTS (SELECT 1 FROM impl.tblPravnoLice WHERE PIB = @PIB)
             THROW 60110, N'Правно лице са тим ПИБ већ постоји.', 1;
@@ -1161,19 +1324,15 @@ BEGIN
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprInsertPravnoLice');
+        EXEC impl.uprLogError N'spec.uprInsertPravnoLice';
         THROW;
     END CATCH
 END;
 GO
 
 CREATE PROCEDURE spec.uprUpdatePravnoLice
-    @IDUcesnik INT,
-    @Email NVARCHAR(255),
-    @Adresa NVARCHAR(100),
-    @IDMesto INT,
-    @Naziv NVARCHAR(35)
+    @IDUcesnik INT, @Email NVARCHAR(255), @Adresa NVARCHAR(100),
+    @IDMesto INT, @Naziv NVARCHAR(35)
 WITH ENCRYPTION
 AS
 BEGIN
@@ -1181,511 +1340,346 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        UPDATE impl.tblUcesnik
-        SET Email = @Email,
-            Adresa = @Adresa,
-            IDMesto = @IDMesto
-        WHERE ID = @IDUcesnik;
+        -- ПИБ се не мења при ажурирању, прослеђујемо NULL
+        EXEC spec.upr_ValidatePravnoLice @Email, @Adresa, @Naziv, NULL;
+        EXEC impl.uprCheckUcesnikExists @IDUcesnik, N'spec.uprUpdatePravnoLice';
 
-        IF @@ROWCOUNT = 0
-            THROW 60111, N'Учесник са прослеђеним идентификатором не постоји.', 1;
+        UPDATE impl.tblUcesnik
+        SET Email = @Email, Adresa = @Adresa, IDMesto = @IDMesto
+        WHERE ID = @IDUcesnik;
 
         UPDATE impl.tblPravnoLice
         SET Naziv = @Naziv
         WHERE IDUcesnik = @IDUcesnik;
 
-        IF @@ROWCOUNT = 0
-            THROW 60112, N'Правно лице са прослеђеним идентификатором не постоји.', 1;
-
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprUpdatePravnoLice');
+        EXEC impl.uprLogError N'spec.uprUpdatePravnoLice';
         THROW;
     END CATCH
 END;
 GO
 
-CREATE OR ALTER PROCEDURE spec.uprDeleteUcesnik
+CREATE PROCEDURE spec.uprDeleteUcesnik
     @IDUcesnik INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM impl.tblPrijava WHERE IDUcesnik = @IDUcesnik)
-            THROW 60121, N'Наведени учесник има активне пријаве за предавања. Није дозвољено брисање.', 1;
-
-        DELETE FROM impl.tblUcesnik
-        WHERE ID = @IDUcesnik;
-
-        IF @@ROWCOUNT = 0
-            THROW 60113, N'Учесник са прослеђеним идентификатором не постоји.', 1;
+        EXEC impl.uprCheckUcesnikConstraints @IDUcesnik, N'spec.uprDeleteUcesnik';
+        DELETE FROM impl.tblUcesnik WHERE ID = @IDUcesnik;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprDeleteUcesnik');
+        EXEC impl.uprLogError N'spec.uprDeleteUcesnik';
         THROW;
     END CATCH
 END;
 GO
 
-CREATE OR ALTER PROCEDURE spec.uprInsertPredavanje
-    @Naziv NVARCHAR(50),
-    @Datum DATE,
-    @Vreme TIME,
-    @IDSala INT
+-- -----------------------------------------------------
+-- ПРЕДАВАЊЕ
+-- -----------------------------------------------------
+CREATE PROCEDURE spec.uprInsertPredavanje
+    @Naziv NVARCHAR(50), @Datum DATE, @Vreme TIME, @IDSala INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM impl.tblSala WHERE ID = @IDSala)
-            THROW 60122, N'Не постоји наведена сала у бази. Није могуће регистровати предавање.', 1;
-
+        EXEC spec.upr_ValidatePredavanje @Naziv, @IDSala;
         INSERT INTO impl.tblPredavanje(Naziv, Datum, Vreme, IDSala)
         VALUES (@Naziv, @Datum, @Vreme, @IDSala);
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprInsertPredavanje');
+        EXEC impl.uprLogError N'spec.uprInsertPredavanje';
         THROW;
     END CATCH
 END;
 GO
 
 CREATE PROCEDURE spec.uprUpdatePredavanje
-    @ID INT,
-    @Naziv NVARCHAR(50),
-    @Datum DATE,
-    @Vreme TIME,
-    @IDSala INT
+    @ID INT, @Naziv NVARCHAR(50), @Datum DATE, @Vreme TIME, @IDSala INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
+        EXEC spec.upr_ValidatePredavanje @Naziv, @IDSala;
+        EXEC impl.uprCheckPredavanjeExists @ID, N'spec.uprUpdatePredavanje';
         UPDATE impl.tblPredavanje
-        SET Naziv = @Naziv,
-            Datum = @Datum,
-            Vreme = @Vreme,
-            IDSala = @IDSala
+        SET Naziv = @Naziv, Datum = @Datum, Vreme = @Vreme, IDSala = @IDSala
         WHERE ID = @ID;
-
-        IF @@ROWCOUNT = 0
-            THROW 60114, N'Предавање са прослеђеним идентификатором не постоји.', 1;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprUpdatePredavanje');
+        EXEC impl.uprLogError N'spec.uprUpdatePredavanje';
         THROW;
     END CATCH
 END;
 GO
 
-CREATE OR ALTER PROCEDURE spec.uprDeletePredavanje
+CREATE PROCEDURE spec.uprDeletePredavanje
     @ID INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM impl.tblPrijava WHERE IDPredavanje = @ID)
-            THROW 60123, N'За ово предавање већ постоје пријављени учесници. Брисање је онемогућено.', 1;
-
-        IF EXISTS (SELECT 1 FROM impl.tblStavkaAgende WHERE IDPredavanje = @ID)
-            RAISERROR(N'Брисањем предавања аутоматски ће бити обрисане и све ставке његове агенде.', 10, 1);
-
-        DELETE FROM impl.tblPredavanje
-        WHERE ID = @ID;
-
-        IF @@ROWCOUNT = 0
-            THROW 60115, N'Предавање са прослеђеним идентификатором не постоји.', 1;
+        EXEC impl.uprCheckPredavanjeConstraints @ID, N'spec.uprDeletePredavanje';
+        DELETE FROM impl.tblPredavanje WHERE ID = @ID;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprDeletePredavanje');
+        EXEC impl.uprLogError N'spec.uprDeletePredavanje';
         THROW;
     END CATCH
 END;
 GO
 
+-- -----------------------------------------------------
+-- СТАВКА АГЕНДЕ
+-- -----------------------------------------------------
 CREATE PROCEDURE spec.uprInsertStavkaAgende
-    @IDPredavanje INT,
-    @Rb INT,
-    @Vrsta NVARCHAR(20),
-    @Trajanje INT
+    @IDPredavanje INT, @Rb INT, @Vrsta NVARCHAR(20), @Trajanje INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
+        BEGIN TRANSACTION;
+
+        EXEC spec.upr_ValidateStavkaAgende @IDPredavanje, @Rb, @Vrsta, @Trajanje;
+
         INSERT INTO impl.tblStavkaAgende(IDPredavanje, Rb, Vrsta, Trajanje)
         VALUES (@IDPredavanje, @Rb, @Vrsta, @Trajanje);
+
+        EXEC spec.upr_RecalculateUkupnoTrajanje @IDPredavanje;
+
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprInsertStavkaAgende');
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        EXEC impl.uprLogError N'spec.uprInsertStavkaAgende';
         THROW;
     END CATCH
 END;
 GO
 
 CREATE PROCEDURE spec.uprUpdateStavkaAgende
-    @IDPredavanje INT,
-    @Rb INT,
-    @Vrsta NVARCHAR(20),
-    @Trajanje INT
+    @IDPredavanje INT, @Rb INT, @Vrsta NVARCHAR(20), @Trajanje INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        UPDATE impl.tblStavkaAgende
-        SET Vrsta = @Vrsta,
-            Trajanje = @Trajanje
-        WHERE IDPredavanje = @IDPredavanje
-          AND Rb = @Rb;
+        BEGIN TRANSACTION;
 
-        IF @@ROWCOUNT = 0
-            THROW 60116, N'Ставка агенде са прослеђеним кључем не постоји.', 1;
+        EXEC spec.upr_ValidateStavkaAgende @IDPredavanje, @Rb, @Vrsta, @Trajanje;
+        EXEC impl.uprCheckStavkaAgendeExists @IDPredavanje, @Rb, N'spec.uprUpdateStavkaAgende';
+
+        UPDATE impl.tblStavkaAgende
+        SET Vrsta = @Vrsta, Trajanje = @Trajanje
+        WHERE IDPredavanje = @IDPredavanje AND Rb = @Rb;
+
+        EXEC spec.upr_RecalculateUkupnoTrajanje @IDPredavanje;
+
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprUpdateStavkaAgende');
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        EXEC impl.uprLogError N'spec.uprUpdateStavkaAgende';
         THROW;
     END CATCH
 END;
 GO
 
 CREATE PROCEDURE spec.uprDeleteStavkaAgende
-    @IDPredavanje INT,
-    @Rb INT
+    @IDPredavanje INT, @Rb INT
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        DELETE FROM impl.tblStavkaAgende
-        WHERE IDPredavanje = @IDPredavanje
-          AND Rb = @Rb;
+        BEGIN TRANSACTION;
 
-        IF @@ROWCOUNT = 0
-            THROW 60117, N'Ставка агенде са прослеђеним кључем не постоји.', 1;
+        EXEC impl.uprCheckStavkaAgendeExists @IDPredavanje, @Rb, N'spec.uprDeleteStavkaAgende';
+
+        DELETE FROM impl.tblStavkaAgende
+        WHERE IDPredavanje = @IDPredavanje AND Rb = @Rb;
+
+        EXEC spec.upr_RecalculateUkupnoTrajanje @IDPredavanje;
+
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprDeleteStavkaAgende');
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        EXEC impl.uprLogError N'spec.uprDeleteStavkaAgende';
         THROW;
     END CATCH
 END;
 GO
 
-CREATE OR ALTER PROCEDURE spec.uprInsertPrijava
-    @IDUcesnik INT,
-    @IDPredavanje INT,
-    @IDKarta INT,
-    @Datum DATETIME
+-- -----------------------------------------------------
+-- ПРИЈАВА
+-- -----------------------------------------------------
+CREATE PROCEDURE spec.uprInsertPrijava
+    @IDUcesnik INT, @IDPredavanje INT, @VrstaKarte NVARCHAR(20), @Datum DATETIME
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM impl.tblUcesnik WHERE ID = @IDUcesnik)
-            THROW 60124, N'Не постоји наведени учесник. Није могуће креирати пријаву.', 1;
-
-        IF NOT EXISTS (SELECT 1 FROM impl.tblPredavanje WHERE ID = @IDPredavanje)
-            THROW 60125, N'Не постоји наведено предавање. Није могуће креирати пријаву.', 1;
-
-        IF NOT EXISTS (SELECT 1 FROM impl.tblKarta WHERE ID = @IDKarta)
-            THROW 60126, N'Одабрани тип карте не постоји у систему.', 1;
-
-        INSERT INTO impl.tblPrijava(IDUcesnik, IDPredavanje, IDKarta, Datum)
-        VALUES (@IDUcesnik, @IDPredavanje, @IDKarta, @Datum);
+        EXEC spec.upr_ValidatePrijava @IDUcesnik, @IDPredavanje, @VrstaKarte;
+        INSERT INTO impl.tblPrijava(IDUcesnik, IDPredavanje, VrstaKarte, Datum)
+        VALUES (@IDUcesnik, @IDPredavanje, @VrstaKarte, @Datum);
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprInsertPrijava');
+        EXEC impl.uprLogError N'spec.uprInsertPrijava';
         THROW;
     END CATCH
 END;
 GO
 
 CREATE PROCEDURE spec.uprDeletePrijava
-    @IDUcesnik INT,
-    @IDPredavanje INT,
-    @Datum DATETIME
+    @IDUcesnik INT, @IDPredavanje INT, @Datum DATETIME
 WITH ENCRYPTION
 AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
+        EXEC impl.uprCheckPrijavaExists @IDUcesnik, @IDPredavanje, @Datum, N'spec.uprDeletePrijava';
         DELETE FROM impl.tblPrijava
-        WHERE IDUcesnik = @IDUcesnik
-          AND IDPredavanje = @IDPredavanje
-          AND Datum = @Datum;
-
-        IF @@ROWCOUNT = 0
-            THROW 60118, N'Пријава са прослеђеним кључем не постоји.', 1;
+        WHERE IDUcesnik = @IDUcesnik AND IDPredavanje = @IDPredavanje AND Datum = @Datum;
     END TRY
     BEGIN CATCH
-        INSERT INTO impl.tblErrorLog(ErrorNumber, ErrorMessage, ProcedureName)
-        VALUES(ERROR_NUMBER(), ERROR_MESSAGE(), N'spec.uprDeletePrijava');
+        EXEC impl.uprLogError N'spec.uprDeletePrijava';
         THROW;
     END CATCH
 END;
 GO
 
 -- =========================================================
--- API PROCEDURE
+-- API ПРОЦЕДУРЕ
 -- =========================================================
 
 CREATE PROCEDURE api_konferencija.UbaciMesto
-    @PTT INT,
-    @Naziv NVARCHAR(30)
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprInsertMesto @PTT, @Naziv;
-END;
+    @PTT INT, @Naziv NVARCHAR(30)
+WITH ENCRYPTION AS BEGIN EXEC spec.uprInsertMesto @PTT, @Naziv; END;
 GO
 
 CREATE PROCEDURE api_konferencija.PromeniMesto
-    @ID INT,
-    @PTT INT,
-    @Naziv NVARCHAR(30)
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprUpdateMesto @ID, @PTT, @Naziv;
-END;
+    @ID INT, @PTT INT, @Naziv NVARCHAR(30)
+WITH ENCRYPTION AS BEGIN EXEC spec.uprUpdateMesto @ID, @PTT, @Naziv; END;
 GO
 
 CREATE PROCEDURE api_konferencija.IzbaciMesto
     @ID INT
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprDeleteMesto @ID;
-END;
+WITH ENCRYPTION AS BEGIN EXEC spec.uprDeleteMesto @ID; END;
 GO
 
 CREATE PROCEDURE api_konferencija.UbaciSalu
-    @Naziv NVARCHAR(50),
-    @Kapacitet INT
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprInsertSala @Naziv, @Kapacitet;
-END;
+    @Naziv NVARCHAR(50), @Kapacitet INT
+WITH ENCRYPTION AS BEGIN EXEC spec.uprInsertSala @Naziv, @Kapacitet; END;
 GO
 
 CREATE PROCEDURE api_konferencija.PromeniSalu
-    @ID INT,
-    @Naziv NVARCHAR(50),
-    @Kapacitet INT
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprUpdateSala @ID, @Naziv, @Kapacitet;
-END;
+    @ID INT, @Naziv NVARCHAR(50), @Kapacitet INT
+WITH ENCRYPTION AS BEGIN EXEC spec.uprUpdateSala @ID, @Naziv, @Kapacitet; END;
 GO
 
 CREATE PROCEDURE api_konferencija.IzbaciSalu
     @ID INT
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprDeleteSala @ID;
-END;
-GO
-
-CREATE PROCEDURE api_konferencija.UbaciKartu
-    @Vrsta NVARCHAR(20),
-    @Cena DECIMAL(10,2)
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprInsertKarta @Vrsta, @Cena;
-END;
-GO
-
-CREATE PROCEDURE api_konferencija.PromeniKartu
-    @ID INT,
-    @Vrsta NVARCHAR(20),
-    @Cena DECIMAL(10,2)
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprUpdateKarta @ID, @Vrsta, @Cena;
-END;
-GO
-
-CREATE PROCEDURE api_konferencija.IzbaciKartu
-    @ID INT
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprDeleteKarta @ID;
-END;
+WITH ENCRYPTION AS BEGIN EXEC spec.uprDeleteSala @ID; END;
 GO
 
 CREATE PROCEDURE api_konferencija.UbaciFizickoLice
-    @Email NVARCHAR(255),
-    @Adresa NVARCHAR(100),
-    @IDMesto INT,
-    @Ime NVARCHAR(20),
-    @Prezime NVARCHAR(20),
-    @JMBG VARCHAR(13)
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprInsertFizickoLice
-        @Email, @Adresa, @IDMesto, @Ime, @Prezime, @JMBG;
+    @Email NVARCHAR(255), @Adresa NVARCHAR(100), @IDMesto INT,
+    @Ime NVARCHAR(20), @Prezime NVARCHAR(20), @JMBG VARCHAR(13)
+WITH ENCRYPTION AS BEGIN
+    EXEC spec.uprInsertFizickoLice @Email, @Adresa, @IDMesto, @Ime, @Prezime, @JMBG;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.PromeniFizickoLice
-    @IDUcesnik INT,
-    @Email NVARCHAR(255),
-    @Adresa NVARCHAR(100),
-    @IDMesto INT,
-    @Ime NVARCHAR(20),
-    @Prezime NVARCHAR(20)
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprUpdateFizickoLice
-        @IDUcesnik, @Email, @Adresa, @IDMesto, @Ime, @Prezime;
+    @IDUcesnik INT, @Email NVARCHAR(255), @Adresa NVARCHAR(100),
+    @IDMesto INT, @Ime NVARCHAR(20), @Prezime NVARCHAR(20)
+WITH ENCRYPTION AS BEGIN
+    EXEC spec.uprUpdateFizickoLice @IDUcesnik, @Email, @Adresa, @IDMesto, @Ime, @Prezime;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.UbaciPravnoLice
-    @Email NVARCHAR(255),
-    @Adresa NVARCHAR(100),
-    @IDMesto INT,
-    @Naziv NVARCHAR(35),
-    @PIB VARCHAR(9)
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprInsertPravnoLice
-        @Email, @Adresa, @IDMesto, @Naziv, @PIB;
+    @Email NVARCHAR(255), @Adresa NVARCHAR(100), @IDMesto INT,
+    @Naziv NVARCHAR(35), @PIB VARCHAR(9)
+WITH ENCRYPTION AS BEGIN
+    EXEC spec.uprInsertPravnoLice @Email, @Adresa, @IDMesto, @Naziv, @PIB;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.PromeniPravnoLice
-    @IDUcesnik INT,
-    @Email NVARCHAR(255),
-    @Adresa NVARCHAR(100),
-    @IDMesto INT,
-    @Naziv NVARCHAR(35)
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprUpdatePravnoLice
-        @IDUcesnik, @Email, @Adresa, @IDMesto, @Naziv;
+    @IDUcesnik INT, @Email NVARCHAR(255), @Adresa NVARCHAR(100),
+    @IDMesto INT, @Naziv NVARCHAR(35)
+WITH ENCRYPTION AS BEGIN
+    EXEC spec.uprUpdatePravnoLice @IDUcesnik, @Email, @Adresa, @IDMesto, @Naziv;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.IzbaciUcesnika
     @IDUcesnik INT
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprDeleteUcesnik @IDUcesnik;
-END;
+WITH ENCRYPTION AS BEGIN EXEC spec.uprDeleteUcesnik @IDUcesnik; END;
 GO
 
 CREATE PROCEDURE api_konferencija.UbaciPredavanje
-    @Naziv NVARCHAR(50),
-    @Datum DATE,
-    @Vreme TIME,
-    @IDSala INT
-WITH ENCRYPTION
-AS
-BEGIN
+    @Naziv NVARCHAR(50), @Datum DATE, @Vreme TIME, @IDSala INT
+WITH ENCRYPTION AS BEGIN
     EXEC spec.uprInsertPredavanje @Naziv, @Datum, @Vreme, @IDSala;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.PromeniPredavanje
-    @ID INT,
-    @Naziv NVARCHAR(50),
-    @Datum DATE,
-    @Vreme TIME,
-    @IDSala INT
-WITH ENCRYPTION
-AS
-BEGIN
+    @ID INT, @Naziv NVARCHAR(50), @Datum DATE, @Vreme TIME, @IDSala INT
+WITH ENCRYPTION AS BEGIN
     EXEC spec.uprUpdatePredavanje @ID, @Naziv, @Datum, @Vreme, @IDSala;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.IzbaciPredavanje
     @ID INT
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprDeletePredavanje @ID;
-END;
+WITH ENCRYPTION AS BEGIN EXEC spec.uprDeletePredavanje @ID; END;
 GO
 
 CREATE PROCEDURE api_konferencija.UbaciStavkuAgende
-    @IDPredavanje INT,
-    @Rb INT,
-    @Vrsta NVARCHAR(20),
-    @Trajanje INT
-WITH ENCRYPTION
-AS
-BEGIN
+    @IDPredavanje INT, @Rb INT, @Vrsta NVARCHAR(20), @Trajanje INT
+WITH ENCRYPTION AS BEGIN
     EXEC spec.uprInsertStavkaAgende @IDPredavanje, @Rb, @Vrsta, @Trajanje;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.PromeniStavkuAgende
-    @IDPredavanje INT,
-    @Rb INT,
-    @Vrsta NVARCHAR(20),
-    @Trajanje INT
-WITH ENCRYPTION
-AS
-BEGIN
+    @IDPredavanje INT, @Rb INT, @Vrsta NVARCHAR(20), @Trajanje INT
+WITH ENCRYPTION AS BEGIN
     EXEC spec.uprUpdateStavkaAgende @IDPredavanje, @Rb, @Vrsta, @Trajanje;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.IzbaciStavkuAgende
-    @IDPredavanje INT,
-    @Rb INT
-WITH ENCRYPTION
-AS
-BEGIN
+    @IDPredavanje INT, @Rb INT
+WITH ENCRYPTION AS BEGIN
     EXEC spec.uprDeleteStavkaAgende @IDPredavanje, @Rb;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.UbaciPrijavu
-    @IDUcesnik INT,
-    @IDPredavanje INT,
-    @IDKarta INT,
-    @Datum DATETIME
-WITH ENCRYPTION
-AS
-BEGIN
-    EXEC spec.uprInsertPrijava @IDUcesnik, @IDPredavanje, @IDKarta, @Datum;
+    @IDUcesnik INT, @IDPredavanje INT, @VrstaKarte NVARCHAR(20), @Datum DATETIME
+WITH ENCRYPTION AS BEGIN
+    EXEC spec.uprInsertPrijava @IDUcesnik, @IDPredavanje, @VrstaKarte, @Datum;
 END;
 GO
 
 CREATE PROCEDURE api_konferencija.IzbaciPrijavu
-    @IDUcesnik INT,
-    @IDPredavanje INT,
-    @Datum DATETIME
-WITH ENCRYPTION
-AS
-BEGIN
+    @IDUcesnik INT, @IDPredavanje INT, @Datum DATETIME
+WITH ENCRYPTION AS BEGIN
     EXEC spec.uprDeletePrijava @IDUcesnik, @IDPredavanje, @Datum;
 END;
 GO
@@ -1705,80 +1699,48 @@ EXEC api_konferencija.UbaciSalu N'Плава сала', 50;
 EXEC api_konferencija.UbaciSalu N'Округли сто', 20;
 GO
 
-EXEC api_konferencija.UbaciKartu N'Стандардна', 1500.00;
-EXEC api_konferencija.UbaciKartu N'VIP', 5000.00;
-EXEC api_konferencija.UbaciKartu N'Пакет', 35000.00;
-GO
+EXEC api_konferencija.UbaciFizickoLice
+    @Email = N'marko.markovic@gmail.com', @Adresa = N'Булевар краља Александра 15',
+    @IDMesto = 1, @Ime = N'Марко', @Prezime = N'Марковић', @JMBG = '1207990712345';
 
 EXEC api_konferencija.UbaciFizickoLice
-    @Email = N'marko.markovic@gmail.com',
-    @Adresa = N'Булевар краља Александра 15',
-    @IDMesto = 1,
-    @Ime = N'Марко',
-    @Prezime = N'Марковић',
-    @JMBG = '1207990712345';
-
-EXEC api_konferencija.UbaciFizickoLice
-    @Email = N'jelena.jovanovic@gmail.com',
-    @Adresa = N'Јеврејска 8',
-    @IDMesto = 2,
-    @Ime = N'Јелена',
-    @Prezime = N'Јовановић',
-    @JMBG = '2305993712345';
+    @Email = N'jelena.jovanovic@gmail.com', @Adresa = N'Јеврејска 8',
+    @IDMesto = 2, @Ime = N'Јелена', @Prezime = N'Јовановић', @JMBG = '2305993712345';
 
 EXEC api_konferencija.UbaciPravnoLice
-    @Email = N'info@tehnosoft.rs',
-    @Adresa = N'Војводе Степе 55',
-    @IDMesto = 1,
-    @Naziv = N'TehnoSoft',
-    @PIB = '123456789';
+    @Email = N'info@tehnosoft.rs', @Adresa = N'Војводе Степе 55',
+    @IDMesto = 1, @Naziv = N'TehnoSoft', @PIB = '123456789';
 
 EXEC api_konferencija.UbaciPravnoLice
-    @Email = N'kontakt@datahub.rs',
-    @Adresa = N'Змај Јовина 14',
-    @IDMesto = 2,
-    @Naziv = N'DataHub',
-    @PIB = '987654321';
+    @Email = N'kontakt@datahub.rs', @Adresa = N'Змај Јовина 14',
+    @IDMesto = 2, @Naziv = N'DataHub', @PIB = '987654321';
 GO
 
 EXEC api_konferencija.UbaciPredavanje
-    @Naziv = N'Увод у SQL Server',
-    @Datum = '2026-05-15',
-    @Vreme = '10:00',
-    @IDSala = 1;
-
+    @Naziv = N'Увод у SQL Server', @Datum = '2026-05-15', @Vreme = '10:00', @IDSala = 1;
 EXEC api_konferencija.UbaciPredavanje
-    @Naziv = N'Репозиторијуми података у пракси',
-    @Datum = '2026-05-15',
-    @Vreme = '12:00',
-    @IDSala = 2;
-
+    @Naziv = N'Репозиторијуми података у пракси', @Datum = '2026-05-15', @Vreme = '12:00', @IDSala = 2;
 EXEC api_konferencija.UbaciPredavanje
-    @Naziv = N'Слојевита архитектура базе података',
-    @Datum = '2026-05-16',
-    @Vreme = '09:30',
-    @IDSala = 1;
+    @Naziv = N'Слојевита архитектура базе података', @Datum = '2026-05-16', @Vreme = '09:30', @IDSala = 1;
 GO
 
 EXEC api_konferencija.UbaciStavkuAgende 1, 1, N'Увод', 15;
 EXEC api_konferencija.UbaciStavkuAgende 1, 2, N'Предавање', 60;
 EXEC api_konferencija.UbaciStavkuAgende 1, 3, N'Закључак', 15;
-
 EXEC api_konferencija.UbaciStavkuAgende 2, 1, N'Увод', 10;
 EXEC api_konferencija.UbaciStavkuAgende 2, 2, N'Предавање', 50;
 EXEC api_konferencija.UbaciStavkuAgende 2, 3, N'Пауза', 10;
 EXEC api_konferencija.UbaciStavkuAgende 2, 4, N'Закључак', 10;
-
 EXEC api_konferencija.UbaciStavkuAgende 3, 1, N'Увод', 20;
 EXEC api_konferencija.UbaciStavkuAgende 3, 2, N'Предавање', 70;
 EXEC api_konferencija.UbaciStavkuAgende 3, 3, N'Закључак', 20;
 EXEC api_konferencija.UbaciStavkuAgende 3, 4, N'Дискусија', 15;
 GO
 
-EXEC api_konferencija.UbaciPrijavu 1, 1, 1, '2026-03-01T10:15:00';
-EXEC api_konferencija.UbaciPrijavu 2, 1, 2, '2026-03-02T11:20:00';
-EXEC api_konferencija.UbaciPrijavu 3, 2, 2, '2026-03-03T09:00:00';
-EXEC api_konferencija.UbaciPrijavu 4, 3, 1, '2026-03-04T14:45:00';
+EXEC api_konferencija.UbaciPrijavu 1, 1, N'Стандардна', '2026-03-01T10:15:00';
+EXEC api_konferencija.UbaciPrijavu 2, 1, N'VIP',        '2026-03-02T11:20:00';
+EXEC api_konferencija.UbaciPrijavu 3, 2, N'VIP',        '2026-03-03T09:00:00';
+EXEC api_konferencija.UbaciPrijavu 4, 3, N'Стандардна', '2026-03-04T14:45:00';
 GO
 
 -- =========================================================
@@ -1794,11 +1756,11 @@ GO
 SELECT * FROM api_konferencija.PRIJAVA;
 GO
 
-SELECT * FROM impl.tblUcesnikLog ORDER BY LogID;
+SELECT * FROM impl.tblUcesnikLog    ORDER BY LogID;
 GO
 SELECT * FROM impl.tblPredavanjeLog ORDER BY LogID;
 GO
-SELECT * FROM impl.tblPrijavaLog ORDER BY LogID;
+SELECT * FROM impl.tblPrijavaLog    ORDER BY LogID;
 GO
-SELECT * FROM impl.tblErrorLog ORDER BY LogID;
+SELECT * FROM impl.tblErrorLog      ORDER BY LogID;
 GO

@@ -161,7 +161,7 @@
             // 
             // txtJMBG
             // 
-            txtJMBG.Location = new Point(85, 129);
+            txtJMBG.Location = new Point(94, 129);
             txtJMBG.Name = "txtJMBG";
             txtJMBG.Size = new Size(245, 31);
             txtJMBG.TabIndex = 14;
@@ -169,7 +169,7 @@
             // label5
             // 
             label5.AutoSize = true;
-            label5.Location = new Point(9, 72);
+            label5.Location = new Point(0, 75);
             label5.Name = "label5";
             label5.Size = new Size(89, 25);
             label5.TabIndex = 13;
@@ -177,7 +177,7 @@
             // 
             // txtPrezime
             // 
-            txtPrezime.Location = new Point(87, 72);
+            txtPrezime.Location = new Point(97, 72);
             txtPrezime.Name = "txtPrezime";
             txtPrezime.Size = new Size(245, 31);
             txtPrezime.TabIndex = 12;
@@ -193,7 +193,7 @@
             // 
             // txtIme
             // 
-            txtIme.Location = new Point(85, 17);
+            txtIme.Location = new Point(94, 17);
             txtIme.Name = "txtIme";
             txtIme.Size = new Size(245, 31);
             txtIme.TabIndex = 10;
@@ -204,7 +204,7 @@
             pnlPravno.Controls.Add(txtPIB);
             pnlPravno.Controls.Add(label9);
             pnlPravno.Controls.Add(txtNaziv);
-            pnlPravno.Location = new Point(24, 249);
+            pnlPravno.Location = new Point(24, 246);
             pnlPravno.Name = "pnlPravno";
             pnlPravno.Size = new Size(362, 186);
             pnlPravno.TabIndex = 16;

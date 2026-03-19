@@ -33,6 +33,12 @@ namespace Konferencija.Forme
 
         private void FormUnosPredavanje_Load(object sender, EventArgs e)
         {
+            DtpDatum.Format = DateTimePickerFormat.Custom;
+            DtpDatum.CustomFormat = "dd.MM.yyyy";
+
+            DtpVreme.Format = DateTimePickerFormat.Custom;
+            DtpVreme.CustomFormat = "HH:mm";
+
             KontrolerForma.Instance.ZakaciFormuPredavanje(this);
             KontrolerForma.Instance.PopuniSale();
 

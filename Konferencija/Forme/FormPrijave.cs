@@ -22,14 +22,17 @@ namespace Konferencija.Forme
 
         private void FormPrijave_Load(object sender, EventArgs e)
         {
+            DtpDatum.Format = DateTimePickerFormat.Custom;
+            DtpDatum.CustomFormat = "dd.MM.yyyy";
+
             KontrolerForma.Instance.ZakaciFormuPrijave(this);
 
             if (IzabranoPredavanje != null)
             {
                 KontrolerForma.Instance.PostaviPredavanjeZaPrijave(IzabranoPredavanje);
                 KontrolerForma.Instance.PopuniUcesnikeZaPrijave();
-                KontrolerForma.Instance.PopuniKarteZaPrijave();
                 KontrolerForma.Instance.PopuniPrijave();
+                KontrolerForma.Instance.PopuniVrsteKarataZaPrijave();
             }
         }
 

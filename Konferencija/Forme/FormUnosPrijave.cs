@@ -19,11 +19,13 @@ namespace Konferencija.Forme
 
         private void FormUnosPrijave_Load(object sender, EventArgs e)
         {
-            KontrolerForma.Instance.ZakaciFormuUnosPrijave(this);
+            DtpDatum.Format = DateTimePickerFormat.Custom;
+            DtpDatum.CustomFormat = "dd.MM.yyyy";
 
+            KontrolerForma.Instance.ZakaciFormuUnosPrijave(this);
+            KontrolerForma.Instance.PopuniVrsteKarataZaUnosPrijave();
             KontrolerForma.Instance.PopuniPredavanjaZaPrijave();
             KontrolerForma.Instance.PopuniUcesnikeZaUnosPrijave();
-            KontrolerForma.Instance.PopuniKarteZaUnosPrijave();
 
             if (cmbPredavanje.SelectedItem != null)
             {

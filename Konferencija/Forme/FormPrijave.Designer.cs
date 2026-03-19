@@ -97,6 +97,7 @@
             // 
             // dtpDatum
             // 
+            dtpDatum.CustomFormat = "dd.MM.yyyy";
             dtpDatum.Format = DateTimePickerFormat.Short;
             dtpDatum.Location = new Point(114, 186);
             dtpDatum.Name = "dtpDatum";

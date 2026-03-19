@@ -10,7 +10,8 @@ namespace Domen
     {
         public Ucesnik Ucesnik { get; set; }
         public Predavanje Predavanje { get; set; }
-        public Karta Karta { get; set; }
+        public VrstaKarte VrstaKarte { get; set; }
+        public int BrojKarte { get; set; }
         public DateTime Datum { get; set; }
     }
 }
